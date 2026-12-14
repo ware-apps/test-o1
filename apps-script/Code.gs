@@ -25,7 +25,10 @@ const CONFIG = {
   REMINDER_AFTER_HOURS: 48, // через сколько часов слать напоминание (если MEETING_URL заполнен)
   ALLOW_WITHOUT_TELEGRAM: false, // true — принимать результаты без подписи Telegram (из обычного браузера). Небезопасно: любой сможет слать фальшивые записи
   INIT_DATA_MAX_AGE_HOURS: 24,
+  SITE_URL: '',             // адрес сайта с тестом (необязательно: по умолчанию берётся из запроса приложения)
+  CARDS_DIR: 'cards/',      // папка с картинками карточек на сайте
 };
+const LATIN = { 'В': 'V', 'Г': 'G', 'Ч': 'C', 'Ф': 'F', 'Б': 'B', 'З': 'Z' };
 
 // Контактные данные берутся из Telegram (initData), участница ничего не заполняет
 const HEADERS = ['Дата', 'Telegram ID', 'Username', 'Имя', 'Фамилия', 'Язык', 'Ссылка на профиль',
@@ -33,32 +36,32 @@ const HEADERS = ['Дата', 'Telegram ID', 'Username', 'Имя', 'Фамили�
 
 const CODES = ['В', 'Г', 'Ч', 'Ф', 'Б', 'З'];
 const TYPES = {
-  'В': { name: 'Взявшая вершину', emoji: '🏔️',
+  'В': { img: 'vershina.jpg', name: 'Взявшая вершину', emoji: '🏔️',
     image: 'Ты забралась на вершину, огляделась, а там туман и ветер. Где обещанный вид?',
     recog: ['Повысили, порадовалась до пятницы', 'Поздравляют, а ты: «Ну да, ну да»', 'Новая цель нужна как таблетка от пустоты'],
     trick: 'от цели ты ждала не результата, а чувства «ну вот, теперь я молодец». А чувство в комплект не входило. Ты не сломалась, просто старый моторчик «достичь» отработал своё.',
     taskLabel: 'Задание на январь', task: 'спроси себя не «куда дальше?», а «что я хотела почувствовать?».' },
-  'Г': { name: 'Героиня чужого сценария', emoji: '🎭',
+  'Г': { img: 'geroinya.jpg', name: 'Героиня чужого сценария', emoji: '🎭',
     image: 'Ты отлично играешь свою роль. Аплодисменты, цветы… Только сценарий писала не ты.',
     recog: ['«Как у всех: работа, семья, всё по плану»', 'Чего ждут другие, знаешь сразу. Чего хочешь ты, надо подумать. Долго', 'Иногда проскакивает: «Хорошо… но не моё»'],
     trick: 'силой тебе этот сценарий никто не навязывал. Ты сама его взяла, потому что так было безопаснее и так тебя любили. Бунтовать не нужно, нужно расслышать свой голос среди чужих.',
     taskLabel: 'Задание', task: 'неделю лови каждое «надо» и спрашивай: «А это чей голос?»' },
-  'Ч': { name: 'Собранный чемодан', emoji: '🧳',
+  'Ч': { img: 'chemodan.jpg', name: 'Собранный чемодан', emoji: '🧳',
     image: 'Чемодан собран давно, билет есть. А ты всё сидишь на нём в прихожей.',
     recog: ['«В следующем году точно займусь своим». Говоришь лет пять', 'Начинать, так всерьёз: уволиться, вложиться, рискнуть всем', 'Сначала ремонт. Потом родители. Потом лето…'],
     trick: '«всё или ничего» звучит смело, а работает как тормоз. Шаг получается таким огромным, что его очень удобно откладывать.',
     taskLabel: 'Задание', task: 'найди шаг размером с пятничный вечер, а не с переезд.' },
-  'Ф': { name: 'После финала', emoji: '💐',
+  'Ф': { img: 'final.jpg', name: 'После финала', emoji: '💐',
     image: 'Спектакль закончился, зрители разошлись. А ты стоишь на сцене с букетом и не понимаешь, куда теперь.',
     recog: ['Дома тихо. Слишком тихо', '«Наконец поживёшь для себя!» А как это?', 'Свободное время есть, а радости от него нет'],
     trick: 'роль не просто занимала время, она отвечала на вопрос «кто я?». Теперь нужен новый ответ, и на этот раз для себя.',
     taskLabel: 'Задание', task: 'вспомни, что ты любила делать до этой роли. Да-да, ещё до неё.' },
-  'Б': { name: 'Тихий бунт', emoji: '🍵',
+  'Б': { img: 'bunt.jpg', name: 'Тихий бунт', emoji: '🍵',
     image: 'Все лезут вверх по лестнице, а ты тихонько слезла и пошла в сад пить чай.',
     recog: ['Каталог домиков за городом интереснее карьерных планов', 'Мечтаешь о том, что мама назвала бы «шагом назад»', 'Представляешь разговор с близкими и откладываешь его'],
     trick: 'желание «меньше» — не лень и не слабость. Возможно, это самое честное, чего ты сейчас хочешь. Трудно не решиться, а разрешить себе.',
     taskLabel: 'Задание', task: 'опиши свой идеальный вторник в той жизни. Без «а это вообще реально?».' },
-  'З': { name: 'Знающая наизусть', emoji: '📚',
+  'З': { img: 'znayushaya.jpg', name: 'Знающая наизусть', emoji: '📚',
     image: 'Про себя ты знаешь всё: детство, мама, триггеры, тип привязанности. Можешь читать лекции. А жизнь почему-то не в курсе.',
     recog: ['Третья книга по психологии за месяц', '«Я понимаю, почему так делаю», и делаешь так же', 'Новые инсайты уже не вдохновляют, а утомляют'],
     trick: 'понять и изменить — два разных вида спорта. На вопрос «почему я такая?» можно отвечать бесконечно. Сдвиг начинается с другого вопроса: «что я сделаю иначе в среду?»',
@@ -86,8 +89,15 @@ function doPost(e) {
   }
 }
 
+// Проверка настроек: откройте ссылку /exec в браузере — увидите, всё ли настроено
 function doGet() {
-  return json_({ ok: true, service: 'khrenovo-test' });
+  const out = { ok: true, service: 'khrenovo-test', token: !!CONFIG.BOT_TOKEN, steps_url: !!CONFIG.STEPS_URL, meeting_url: !!CONFIG.MEETING_URL };
+  if (CONFIG.BOT_TOKEN) {
+    const me = tgApi_('getMe', {});
+    out.bot = me.ok ? '@' + me.result.username : ('ошибка токена: ' + (me.description || ''));
+  }
+  try { out.sheet = sheet_().getName(); } catch (err) { out.sheet = 'ошибка: ' + err; }
+  return json_(out);
 }
 
 /* ======================= Обработчики ======================= */
@@ -99,52 +109,79 @@ function handleSubmit_(req, auth) {
   const t = TYPES[res.type];
   const user = auth ? auth.user : {};
   // Защита от повторной отправки одних и тех же данных: не чаще раза в 30 секунд на пользователя
+  if (req.resend && user.id) {   // повтор после того, как участница разрешила боту писать ей
+    const r = sendResultToChat_(user, res.type, siteUrl_(req.siteUrl), Number(req.seconds) || 0, req.card);
+    return { ok: true, type: t.name, sentToChat: r.ok, chatError: r.ok ? '' : r.error };
+  }
   if (user.id) {
     const cache = CacheService.getScriptCache(), key = 'sub_' + user.id;
     if (cache.get(key)) return { ok: true, type: t.name, sentToChat: true, duplicate: true };
     cache.put(key, '1', 30);
   }
 
-  // 1. В чат с ботом
-  let sent = '';
-  if (auth && user.id && CONFIG.BOT_TOKEN) {
-    try {
-      if (req.card) {
-        const blob = Utilities.newBlob(Utilities.base64Decode(req.card), 'image/jpeg', 'card.jpg');
-        tgApi_('sendPhoto', { chat_id: String(user.id), photo: blob,
-          caption: `${t.emoji} <b>Твой тип: ${esc_(t.name)}</b>`, parse_mode: 'HTML' });
-      }
-      const r = tgApi_('sendMessage', {
-        chat_id: String(user.id), text: resultText_(res.type), parse_mode: 'HTML',
-        reply_markup: CONFIG.STEPS_URL ? JSON.stringify({ inline_keyboard: [[{ text: 'Получить 5 шагов', url: CONFIG.STEPS_URL }]] }) : '',
-      });
-      sent = r.ok ? 'да' : ('ошибка: ' + (r.description || ''));
-    } catch (err) { sent = 'ошибка: ' + err; }
-  }
-
-  // 2. В таблицу
-  const scores = CODES.map(k => `${k}:${res.scores[k]}`).join(' ');
+  // 1. В таблицу (сначала, чтобы участник сохранился, даже если Telegram ответит ошибкой)
   const link = user.username ? 'https://t.me/' + user.username : (user.id ? 'tg://user?id=' + user.id : '');
+  const scores = CODES.map(k => `${k}:${res.scores[k]}`).join(' ');
   const row = [new Date(), user.id ? String(user.id) : '', user.username ? '@' + user.username : '',
     clip_(user.first_name), clip_(user.last_name), clip_(user.language_code), link,
     t.name, scores, answers.join(''),
-    auth ? (auth.start_param || 'telegram') : 'браузер', clip_(req.platform), sent, ''];
+    auth ? (auth.start_param || 'telegram') : 'браузер', clip_(req.platform), '', ''];
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  let rowNum;
   // Апостроф в начале — чтобы таблица считала «+7…», «@user», «=…» текстом, а не формулой
-  try { sheet_().appendRow(row.map(v => typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v)); }
+  try { const sh = sheet_(); sh.appendRow(row.map(v => typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v)); rowNum = sh.getLastRow(); }
   finally { lock.releaseLock(); }
 
-  return { ok: true, type: t.name, sentToChat: sent === 'да' };
+  // 2. В чат с ботом: карточка с подписью → PDF → сообщение с кнопками
+  let sent = '', error = '';
+  if (auth && user.id && CONFIG.BOT_TOKEN) {
+    const r = sendResultToChat_(user, res.type, siteUrl_(req.siteUrl), Number(req.seconds) || 0, req.card);
+    sent = r.ok ? 'да' : 'ошибка: ' + r.error;
+    error = r.ok ? '' : r.error;
+    sheet_().getRange(rowNum, HEADERS.indexOf('Отправлено в чат') + 1).setValue(sent);
+  } else if (auth && !CONFIG.BOT_TOKEN) {
+    error = 'в скрипте не задан BOT_TOKEN';
+  }
+  return { ok: true, type: t.name, sentToChat: sent === 'да', chatError: error };
 }
 
+// Повторно прислать PDF (кнопка «Сохранить в PDF» в приложении)
 function handlePdf_(req, auth) {
   if (!auth || !auth.user.id) return { ok: false, error: 'telegram_only' };
-  if (!req.pdf) return { ok: false, error: 'no_pdf' };
-  const name = String(req.filename || 'Результат теста.pdf').replace(/[\\/:*?"<>|]/g, '').slice(0, 80);
-  const blob = Utilities.newBlob(Utilities.base64Decode(req.pdf), 'application/pdf', name);
-  const r = tgApi_('sendDocument', { chat_id: String(auth.user.id), document: blob, caption: 'Твой результат теста в PDF 📎' });
+  const code = CODES.indexOf(req.type) >= 0 ? req.type : null;
+  if (!code) return { ok: false, error: 'bad_type' };
+  const r = tgApi_('sendDocument', { chat_id: String(auth.user.id),
+    document: buildPdf_(code, siteUrl_(req.siteUrl), auth.user.first_name, req.card), caption: 'Твой результат в PDF 📎' });
   return r.ok ? { ok: true } : { ok: false, error: r.description || 'telegram_error' };
+}
+
+function sendResultToChat_(user, code, site, seconds, cardB64) {
+  const t = TYPES[code], chat = String(user.id);
+  const img = cardImage_(code, site, cardB64);
+  const caption = resultCaption_(code, seconds);
+  let r = img
+    ? tgApi_('sendPhoto', { chat_id: chat, photo: img, caption: caption, parse_mode: 'HTML' })
+    : tgApi_('sendMessage', { chat_id: chat, text: caption, parse_mode: 'HTML' });
+  if (!r.ok) return { ok: false, error: r.description || 'telegram_error' };
+
+  tgApi_('sendMessage', { chat_id: chat, text: resultDetails_(code), parse_mode: 'HTML' });
+
+  try {
+    tgApi_('sendDocument', { chat_id: chat, document: buildPdf_(code, site, user.first_name, cardB64),
+      caption: 'Твой результат в PDF 📎 Сохрани, чтобы вернуться к заданию' });
+  } catch (err) { console.error('PDF', err); }
+
+  const kb = [];
+  if (CONFIG.STEPS_URL) kb.push([{ text: '🎁 Получить 5 шагов', url: CONFIG.STEPS_URL }]);
+  if (site) kb.push([{ text: 'Открыть результат', web_app: { url: site + '?r=' + LATIN[code] } }]);
+  const bot = botUsername_();
+  if (bot) kb.push([{ text: 'Поделиться тестом', url: 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/' + bot + '?startapp=share') +
+    '&text=' + encodeURIComponent('Всё есть, а радости нет? 3 минуты, чтобы понять, какое у тебя «хреново»') }]);
+  tgApi_('sendMessage', { chat_id: chat, parse_mode: 'HTML',
+    text: 'Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага в PDF, забирай 👇\n\nСохрани карточку и поделись в сторис — пусть подруги тоже узнают своё «хреново» ⤵️',
+    reply_markup: kb.length ? JSON.stringify({ inline_keyboard: kb }) : '' });
+  return { ok: true };
 }
 
 /* ======================= Подсчёт ======================= */
@@ -158,26 +195,93 @@ function scoreAnswers_(answers) {
   return { type: leaders[0], scores: scores };
 }
 
-function resultText_(code) {
+/* ======================= Тексты для чата ======================= */
+function resultCaption_(code, seconds) {
+  const t = TYPES[code];
+  const head = seconds > 0 ? `<b>Тест пройден!</b> Ты справилась ${durationText_(seconds)}` : '<b>Тест пройден!</b>';
+  return [
+    head, '',
+    'Твоё «хреново»',
+    `<b>${esc_(t.name.toUpperCase())}</b>`,
+    `<i>${esc_(t.image)}</i>`, '',
+    `💠 <i>Узнаёшь?</i> — ${t.recog.map(esc_).join(' • ')}`,
+  ].join('\n');
+}
+function resultDetails_(code) {
   const t = TYPES[code];
   return [
-    `${t.emoji} <b>${esc_(t.name)}</b>`,
-    `<i>${esc_(t.image)}</i>`,
-    '',
-    '<b>Узнаёшь?</b>',
-    t.recog.map(r => '• ' + esc_(r)).join('\n'),
-    '',
-    `<b>Фишка:</b> ${esc_(t.trick)}`,
-    '',
-    `<b>${esc_(t.taskLabel)}:</b> ${esc_(t.task)}`,
-    '',
-    'И да: «всё есть, а мне хреново» — это не неблагодарность, это информация.',
-    '',
-    'Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага в PDF, забирай 👇',
-    '',
+    `💠 <b>Фишка</b> — ${esc_(t.trick)}`, '',
+    `💠 <b>${esc_(t.taskLabel)}</b> — ${esc_(t.task)}`, '',
+    'И да: «всё есть, а мне хреново» — это не неблагодарность, это информация.', '',
     '<i>Авторский тест для самоисследования, не диагноз.</i>',
   ].join('\n');
 }
+function durationText_(sec) {
+  if (sec < 60) return 'меньше чем за минуту';
+  const m = Math.round(sec / 60), d = m % 10, dd = m % 100;
+  const w = (d === 1 && dd !== 11) ? 'минуту' : (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) ? 'минуты' : 'минут';
+  return 'за ' + m + ' ' + w;
+}
+
+/* ======================= Картинка и PDF ======================= */
+// Картинка карточки: сначала ваш файл cards/<имя>.jpg с сайта, иначе карточка, нарисованная приложением
+function cardImage_(code, site, cardB64) {
+  if (site && TYPES[code].img) {
+    try {
+      const r = UrlFetchApp.fetch(site + CONFIG.CARDS_DIR + TYPES[code].img, { muteHttpExceptions: true, followRedirects: true });
+      const ct = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
+      if (r.getResponseCode() === 200 && /^image\//.test(ct)) return r.getBlob().setName('card.jpg');
+    } catch (err) { console.error('card fetch', err); }
+  }
+  if (cardB64) return Utilities.newBlob(Utilities.base64Decode(cardB64), 'image/jpeg', 'card.jpg');
+  return null;
+}
+
+function buildPdf_(code, site, firstName, cardB64) {
+  const t = TYPES[code];
+  const img = cardImage_(code, site, cardB64);
+  const imgTag = img ? `<img src="data:${img.getContentType()};base64,${Utilities.base64Encode(img.getBytes())}" width="260">` : '';
+  const date = Utilities.formatDate(new Date(), 'Europe/Moscow', 'dd.MM.yyyy');
+  const html = `<html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;color:#2B2230;font-size:12pt;line-height:1.45">
+    <table width="100%" style="border-bottom:2px solid #F0E6DC;margin-bottom:16px"><tr>
+      <td><b style="font-size:15pt">Какое у тебя «хреново»?</b></td>
+      <td align="right" style="color:#7A6F7E;font-size:10pt">${firstName ? esc_(firstName) + ' · ' : ''}${date}</td></tr></table>
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      ${imgTag ? `<td width="280" valign="top">${imgTag}</td>` : ''}
+      <td valign="top">
+        <div style="color:#7A6F7E;font-size:9pt;text-transform:uppercase;letter-spacing:1px">Твой тип</div>
+        <div style="font-size:22pt;font-weight:bold;margin:4px 0 10px">${esc_(t.emoji)} ${esc_(t.name)}</div>
+        <p><i>${esc_(t.image)}</i></p>
+        <div style="color:#7A6F7E;font-size:9pt;text-transform:uppercase;letter-spacing:1px;margin-top:12px">Узнаёшь?</div>
+        <ul>${t.recog.map(r => `<li>${esc_(r)}</li>`).join('')}</ul>
+      </td></tr></table>
+    <div style="color:#7A6F7E;font-size:9pt;text-transform:uppercase;letter-spacing:1px;margin-top:18px">Фишка</div>
+    <p>${esc_(cap_(t.trick))}</p>
+    <div style="background:#FFF7E8;border:1px solid #F6DDAE;padding:12px 14px;margin:14px 0"><b>${esc_(t.taskLabel)}:</b> ${esc_(t.task)}</div>
+    <div style="background:#2B2230;color:#ffffff;padding:12px 14px">
+      <p style="margin:0 0 6px">И да: «всё есть, а мне хреново» — это не неблагодарность, это информация.</p>
+      <p style="margin:0">Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить»${CONFIG.STEPS_URL ? ': ' + esc_(CONFIG.STEPS_URL) : '.'}</p>
+    </div>
+    <p style="color:#7A6F7E;font-size:9pt;margin-top:18px">Авторский тест для самоисследования, не диагноз.</p>
+    </body></html>`;
+  return Utilities.newBlob(html, 'text/html', 'result.html').getAs('application/pdf').setName('Результат теста — ' + t.name + '.pdf');
+}
+
+/* ======================= Вспомогательное ======================= */
+function siteUrl_(u) {
+  u = String(u || '');
+  if (CONFIG.SITE_URL) u = CONFIG.SITE_URL;
+  if (!/^https:\/\/[^\s"'<>]+$/.test(u)) return '';
+  u = u.split('#')[0].split('?')[0];
+  return u.endsWith('/') ? u : u.replace(/[^/]*$/, '');
+}
+function botUsername_() {
+  const cache = CacheService.getScriptCache();
+  let u = cache.get('bot_username');
+  if (!u) { const me = tgApi_('getMe', {}); u = me.ok ? me.result.username : ''; if (u) cache.put('bot_username', u, 21600); }
+  return u;
+}
+function cap_(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 /* ======================= Напоминание через 2 дня ======================= */
 function sendReminders() {

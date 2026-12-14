@@ -197,9 +197,9 @@ button{font:inherit;color:inherit;cursor:pointer}
    ===================================================================== */
 const CONFIG = {
   // URL веб-приложения Google Apps Script (Развернуть → Веб-приложение), оканчивается на /exec
-  API_URL: "https://script.google.com/macros/s/AKfycbxOXq-SC549KXyjn7bukXlHBEVOGCNjAWqq5SCHtKghvz44RzKJsLLCix-kJFFiT7pQ/exec",
+  API_URL: "",
   // Имя бота без @ — для кнопки «Открыть чат с ботом» вне Telegram
-  BOT_USERNAME: "WareAppsBot",
+  BOT_USERNAME: "",
   // Ссылка на PDF «5 шагов» (Google Drive, Яндекс Диск и т.п.)
   STEPS_URL: "",
   // Папка с картинками карточек результатов (1080×1350, соотношение 4:5).
@@ -363,7 +363,7 @@ if (tgUser.first_name) $('hello').textContent = `Привет, ${tgUser.first_na
 
 /* ---------- Вопросы ---------- */
 function startQuiz(){
-  state.i = 0; state.answers = []; state.result = null; state.cardJpeg = null; state.sent = false;
+  state.i = 0; state.answers = []; state.result = null; state.cardJpeg = null; state.sent = false; state.started = Date.now();
   state.order = QUESTIONS.map(() => shuffle(CODES));   // порядок вариантов перемешан
   renderQuestion(); show('s-quiz');
 }
@@ -402,10 +402,7 @@ $('startBtn').onclick = startQuiz;
 function finishQuiz(){
   state.result = scoreAnswers(state.answers);
   renderResult(); show('s-result'); haptic('ok');
-  // Просим разрешение писать в чат (если Mini App открыт не из чата с ботом), затем отправляем
-  if (inTG && tg.requestWriteAccess && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9')) {
-    try { tg.requestWriteAccess(() => submitResult()); } catch(e) { submitResult(); }
-  } else submitResult();
+  submitResult();
 }
 
 /* ---------- Свои картинки карточек ---------- */
@@ -476,33 +473,63 @@ async function getCardJpeg(){
 }
 
 /* ---------- Отправка результата в таблицу и в чат ---------- */
-async function api(payload){
-  const r = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify(payload) }); // text/plain → без preflight
-  const j = await r.json();
-  if (!j.ok) throw new Error(j.error || 'api');
-  return j;
-}
-async function submitResult(){
-  if (!CONFIG.API_URL) { console.warn('CONFIG.API_URL не задан — результат не сохраняется'); return; }
-  if (!inTG) { console.info('Открыто вне Telegram — результат не сохраняется (сервер принимает только подписанные Telegram запросы)'); return; }
-  const st = $('sendStatus');
-  st.textContent = inTG ? 'Отправляю результат в чат с ботом…' : 'Сохраняю результат…';
+async function api(payload, timeoutMs = 60000){
+  const ctrl = window.AbortController ? new AbortController() : null;
+  const timer = ctrl && setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    let card = null; try { card = await getCardJpeg(); } catch(e) { console.warn(e); }
-    const j = await api({
-      action: 'submit',
-      initData: inTG ? tg.initData : '',
-      answers: state.answers,
-      card: card ? card.split(',')[1] : '',
-      platform: tg ? tg.platform : 'web',
-      ua: navigator.userAgent.slice(0,200),
-    });
-    state.sent = true;
-    st.className = 'status ok';
-    st.textContent = j.sentToChat ? '✓ Результат отправлен в чат с ботом' : '✓ Результат сохранён';
+    const r = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined }); // text/plain → без preflight
+    const txt = await r.text();
+    let j; try { j = JSON.parse(txt); } catch(e) { throw new Error('Сервер ответил не JSON (проверьте доступ «Все» у веб-приложения и новую версию развертывания)'); }
+    if (!j.ok) throw new Error(j.error || 'api');
+    return j;
   } catch(e) {
-    console.error(e); st.className = 'status';
-    st.textContent = 'Не получилось отправить результат. Проверь интернет и нажми «Сохранить в PDF».';
+    if (e.name === 'AbortError') throw new Error('сервер не ответил вовремя');
+    if (e instanceof TypeError) throw new Error('нет связи с сервером (проверьте API_URL)');
+    throw e;
+  } finally { timer && clearTimeout(timer); }
+}
+const ERR = {
+  bad_init_data: 'подпись Telegram не прошла проверку (проверьте BOT_TOKEN в скрипте: это должен быть токен того же бота, в котором открыт тест)',
+  telegram_only: 'тест открыт не из Telegram',
+};
+const errText = (e) => ERR[e.message] || e.message;
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+// Картинку рисуем в приложении, только если на сайте нет вашего файла из cards/
+async function cardForServer(){
+  if (cardImg[state.result.type]) return '';
+  try { return (await withTimeout(getCardJpeg(), 10000)).split(',')[1]; } catch(e) { console.warn('card render', e); return ''; }
+}
+function siteUrl(){ return location.href.split('#')[0].split('?')[0]; }
+
+async function submitResult(resend){
+  if (!CONFIG.API_URL) { $('sendStatus').textContent = 'API_URL не задан в настройках приложения — результат не сохраняется'; return; }
+  if (!inTG) { console.info('Открыто вне Telegram — результат не сохраняется (сервер принимает только подписанные Telegram запросы)'); return; }
+  const st = $('sendStatus'); st.className = 'status';
+  st.textContent = 'Отправляю результат в чат с ботом…';
+  try {
+    const j = await api({
+      action: 'submit', resend: !!resend,
+      initData: tg.initData,
+      answers: state.answers,
+      seconds: Math.round((Date.now() - (state.started || Date.now())) / 1000),
+      siteUrl: siteUrl(),
+      card: await cardForServer(),
+      platform: tg.platform || '',
+    });
+    if (j.sentToChat) {
+      state.sent = true; st.className = 'status ok';
+      st.textContent = '✓ Результат и PDF отправлены в чат с ботом';
+    } else if (/forbidden|initiate|blocked/i.test(j.chatError || '') && !resend && tg.requestWriteAccess && tg.isVersionAtLeast('6.9')) {
+      // Бот ещё не может писать человеку (не нажимали «Старт») — просим разрешение и пробуем ещё раз
+      st.textContent = 'Разреши боту написать тебе, чтобы получить результат в чат';
+      tg.requestWriteAccess(ok => { if (ok) submitResult(true); else st.textContent = 'Результат сохранён. Чтобы получить его в чат, нажми «Старт» в боте и пройди тест ещё раз'; });
+    } else {
+      st.textContent = 'Результат сохранён, но в чат не отправлен: ' + (j.chatError || 'не задан BOT_TOKEN');
+    }
+  } catch(e) {
+    console.error(e);
+    st.textContent = 'Не получилось отправить результат: ' + errText(e);
   }
 }
 
@@ -545,19 +572,18 @@ $('pdfBtn').onclick = async () => {
   const btn = $('pdfBtn'), label = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Готовлю PDF…';
   try {
-    const pdf = await makePdf();
     if (inTG && CONFIG.API_URL) {
-      // Внутри Telegram скачивание файлов из Mini App работает ненадёжно — бот присылает PDF в чат
-      const b64 = pdf.output('datauristring').split(',')[1];
-      await api({ action: 'pdf', initData: tg.initData, pdf: b64, filename: pdfName() });
+      // Внутри Telegram скачать файл из Mini App нельзя — PDF собирает сервер и бот присылает его в чат
+      await api({ action: 'pdf', initData: tg.initData, type: state.result.type, siteUrl: siteUrl(), card: await cardForServer() });
       haptic('ok');
       toast('PDF отправлен в чат с ботом 📎');
       $('sendStatus').className = 'status ok'; $('sendStatus').textContent = '✓ PDF лежит в чате с ботом';
     } else {
+      const pdf = await makePdf();
       pdf.save(pdfName());
     }
   } catch(e) {
-    console.error(e); toast('Не получилось сделать PDF. Попробуй ещё раз');
+    console.error(e); toast('Не получилось сделать PDF: ' + errText(e), 5000);
   } finally { btn.disabled = false; btn.innerHTML = label; }
 };
 
@@ -572,6 +598,13 @@ $('stepsBtn').onclick = () => {
   } else window.open(CONFIG.STEPS_URL, '_blank');
 };
 $('againBtn').onclick = () => startQuiz();
+
+/* Ссылка «Открыть результат» из чата: index.html?r=V */
+(function(){
+  const LAT = { V:'В', G:'Г', C:'Ч', F:'Ф', B:'Б', Z:'З' };
+  const r = new URLSearchParams(location.search).get('r');
+  if (r && LAT[r]) { state.result = { type: LAT[r], scores: null }; renderResult(); show('s-result'); }
+})();
 
 /* Для проверки ключа из консоли: selfTest() */
 window.selfTest = function(){
