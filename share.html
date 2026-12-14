@@ -34,14 +34,15 @@
 <body>
 <main>
   <img src="cards/share.jpg" alt="">
-  <a id="go" href="https://t.me/WareAppsBot?startapp=share">Пройти тест →</a>
+  <a id="go" href="https://t.me/WareAppsBot?start=share">Пройти тест →</a>
   <p>Тест откроется в Telegram</p>
 </main>
 <script>
-  // Переносим в Mini App. Метка ?src=... попадёт в колонку «Источник» (по умолчанию share)
+  // Переносим в чат с ботом: новый человек сначала жмёт «Старт», бот отвечает кнопкой «Начать тест».
+  // Ссылка ?start= (а не ?startapp=) — чтобы тест не открывался в обход чата. Метка ?src=... попадёт в колонку «Источник» (по умолчанию share)
   var BOT = 'WareAppsBot';
   var src = (new URLSearchParams(location.search).get('src') || 'share').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'share';
-  var url = 'https://t.me/' + BOT + '?startapp=' + src;
+  var url = 'https://t.me/' + BOT + '?start=' + src;
   document.getElementById('go').href = url;
   location.replace(url);
 </script>

@@ -13,6 +13,7 @@
  *  3. Присылает пользователю в чат с ботом карточку-картинку и расшифровку с кнопкой «Получить 5 шагов».
  *  4. Вместе с результатом присылает PDF-файл в чат.
  *  5. (Необязательно) через 2 дня отправляет напоминание с приглашением на встречу.
+ *  6. Отвечает на «Старт» в чате с ботом приветствием и кнопкой «Начать тест» (после запуска setWebhook()).
  *
  * Установка — в README.md. Коротко: заполнить CONFIG → запустить setup() → Развернуть → Веб-приложение.
  */
@@ -25,8 +26,10 @@ const CONFIG = {
   REMINDER_AFTER_HOURS: 48, // через сколько часов слать напоминание (если MEETING_URL заполнен)
   ALLOW_WITHOUT_TELEGRAM: false, // true — принимать результаты без подписи Telegram (из обычного браузера). Небезопасно: любой сможет слать фальшивые записи
   INIT_DATA_MAX_AGE_HOURS: 24,
-  SITE_URL: '',             // адрес сайта с тестом (необязательно: по умолчанию берётся из запроса приложения)
+  SITE_URL: 'https://ware-apps.github.io/test-o1/', // адрес сайта с тестом (нужен для кнопки «Начать тест» в ответ на «Старт»)
   CARDS_DIR: 'cards/',      // папка с картинками карточек на сайте
+  // Адрес этого веб-приложения (/exec, тот же, что API_URL в index.html) — для setWebhook()
+  WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxOXq-SC549KXyjn7bukXlHBEVOGCNjAWqq5SCHtKghvz44RzKJsLLCix-kJFFiT7pQ/exec',
 };
 const LATIN = { 'В': 'V', 'Г': 'G', 'Ч': 'C', 'Ф': 'F', 'Б': 'B', 'З': 'Z' };
 
@@ -97,6 +100,11 @@ const TYPES = {
 
 function doPost(e) {
   try {
+    // Сообщения из чата с ботом (вебхук Telegram, см. setWebhook): адрес содержит секрет ?hook=...
+    if (e.parameter && e.parameter.hook) {
+      if (CONFIG.BOT_TOKEN && e.parameter.hook === hookSecret_()) handleUpdate_(JSON.parse(e.postData.contents));
+      return json_({ ok: true });
+    }
     const req = JSON.parse(e.postData.contents);
     let auth = null;
     if (req.initData) {
@@ -122,8 +130,56 @@ function doGet() {
     out.bot = me.ok ? '@' + me.result.username : ('ошибка токена: ' + (me.description || ''));
   }
   try { out.sheet = sheet_().getName(); } catch (err) { out.sheet = 'ошибка: ' + err; }
+  if (CONFIG.BOT_TOKEN) {   // подключён ли ответ на «Старт» (вебхук)
+    const w = tgApi_('getWebhookInfo', {});
+    const url = w.ok ? String(w.result.url || '') : '';
+    out.start_reply = !url ? 'не подключён — запустите setWebhook()' : (url.indexOf('script.google.com') >= 0 ? 'подключён' : 'бот подключён к другому сервису: ' + url.replace(/\?.*$/, ''));
+  }
   return json_(out);
 }
+
+/* ======================= Ответ на «Старт» ======================= */
+// Приветствие из «Инструкции для участницы» (тест v3). Меняйте текст здесь.
+const START_TEXT = 'Привет! Это тест «Какое у тебя „хреново“?»\n\n' +
+  'Всё есть, а радости нет? За этим стоят разные механизмы. 12 вопросов, 5 минут. ' +
+  'Выбирай вариант, который ближе всего, даже если он не идеальный.';
+const START_BUTTON = 'Начать тест';
+
+function handleUpdate_(u) {
+  const m = u && u.message;
+  if (!m || !m.chat || m.chat.type !== 'private' || typeof m.text !== 'string') return;
+  // Apps Script отвечает Telegram переадресацией, и Telegram может прислать то же сообщение ещё раз — отвечаем один раз
+  const cache = CacheService.getScriptCache(), key = 'upd_' + u.update_id;
+  if (cache.get(key)) return;
+  cache.put(key, '1', 21600);
+  const cmd = m.text.match(/^\/start(?:@\w+)?(?:\s+(\S+))?/);
+  if (!cmd) return;   // на другие сообщения бот не отвечает
+  const site = siteUrl_('');
+  if (!site) { console.error('Не задан CONFIG.SITE_URL — некуда вести кнопку «Начать тест»'); return; }
+  // Метка из ссылки t.me/<бот>?start=<метка> передаётся в тест и попадёт в колонку «Источник»
+  const src = cleanSrc_(cmd[1]);
+  tgApi_('sendMessage', { chat_id: String(m.chat.id), text: START_TEXT,
+    reply_markup: JSON.stringify({ inline_keyboard: [[{ text: START_BUTTON, web_app: { url: site + (src ? '?src=' + src : '') } }]] }) });
+}
+
+// Подключить ответ на «Старт»: запустите один раз вручную ПОСЛЕ развертывания (и после «Новое развертывание», если менялся адрес /exec)
+function setWebhook() {
+  const url = CONFIG.WEBAPP_URL || ScriptApp.getService().getUrl();
+  if (!/\/exec$/.test(url || '')) throw new Error('Укажите CONFIG.WEBAPP_URL — адрес веб-приложения, оканчивается на /exec');
+  const prev = tgApi_('getWebhookInfo', {});
+  if (prev.ok && prev.result.url && prev.result.url.indexOf('script.google.com') < 0)
+    throw new Error('Бот уже подключён к другому сервису (' + prev.result.url + '). Если подключить скрипт, тот сервис перестанет получать сообщения. Отключите его там или вызовите deleteWebhook()');
+  const r = tgApi_('setWebhook', { url: url + '?hook=' + hookSecret_(), allowed_updates: JSON.stringify(['message']), drop_pending_updates: 'true' });
+  console.log(JSON.stringify(r));
+}
+// Отключить ответ на «Старт»
+function deleteWebhook() { console.log(JSON.stringify(tgApi_('deleteWebhook', {}))); }
+// Секрет в адресе вебхука, чтобы чужие запросы не выдавали себя за Telegram (берётся из токена бота)
+function hookSecret_() {
+  return Utilities.computeHmacSha256Signature('webhook', CONFIG.BOT_TOKEN)
+    .map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('').slice(0, 32);
+}
+function cleanSrc_(s) { return String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64); }
 
 /* ======================= Обработчики ======================= */
 
@@ -150,7 +206,8 @@ function handleSubmit_(req, auth) {
   const row = [new Date(), user.id ? String(user.id) : '', user.username ? '@' + user.username : '',
     clip_(user.first_name), clip_(user.last_name), clip_(user.language_code), link,
     t.name, scores, answers.join(''),
-    auth ? (auth.start_param || 'telegram') : 'браузер', clip_(req.platform), '', ''];
+    // Источник: метка из ссылки ?startapp=... или из кнопки бота «Начать тест» (?src=...)
+    auth ? (auth.start_param || cleanSrc_(req.src) || 'telegram') : 'браузер', clip_(req.platform), '', ''];
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   let rowNum;
@@ -204,7 +261,7 @@ function sendResultToChat_(user, code, site, seconds, cardB64) {
   const bot = botUsername_();
   // Делимся страницей share.html: у неё в превью веер карточек; без сайта — прямой ссылкой на бота
   // Метка bot_share попадёт в колонку «Источник» у тех, кто пришёл по этой кнопке
-  const shareUrl = site ? site + 'share.html?src=bot_share' : 'https://t.me/' + bot + '?startapp=bot_share';
+  const shareUrl = site ? site + 'share.html?src=bot_share' : 'https://t.me/' + bot + '?start=bot_share';
   if (bot || site) kb.push([{ text: 'Поделиться с подругой', url: 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) +
     '&text=' + encodeURIComponent(shareText_(t)) }]);
   tgApi_('sendMessage', { chat_id: chat, parse_mode: 'HTML',

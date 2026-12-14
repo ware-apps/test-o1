@@ -638,6 +638,8 @@ async function submitResult(resend){
       siteUrl: siteUrl(),
       card: await cardForServer(),
       platform: tg.platform || '',
+      // Метка источника из кнопки бота «Начать тест» (index.html?src=...) — для колонки «Источник»
+      src: new URLSearchParams(location.search).get('src') || '',
     });
     if (j.sentToChat) {
       state.sent = true; st.className = 'status ok';
@@ -666,7 +668,7 @@ $('shareBtn').onclick = async () => {
   const base = siteUrl().replace(/[^/]*$/, '');
   // Метка app_share попадёт в колонку «Источник» у тех, кто пришёл по этой кнопке
   const url = location.protocol === 'https:' ? base + 'share.html?src=app_share'
-    : CONFIG.BOT_USERNAME ? `https://t.me/${CONFIG.BOT_USERNAME}?startapp=app_share` : siteUrl();
+    : CONFIG.BOT_USERNAME ? `https://t.me/${CONFIG.BOT_USERNAME}?start=app_share` : siteUrl();
   const text = shareText(t);
   const tgShare = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
   if (inTG) { tg.openTelegramLink(tgShare); return; }
