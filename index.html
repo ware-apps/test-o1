@@ -7,12 +7,13 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* ================= НАСТРОЙКИ =================
    Все настройки — в объекте CONFIG в начале <script> ниже. */
 :root{
-  --bg:#FBF6F0; --ink:#2B2230; --muted:#7A6F7E; --line:#EADFD3;
+  --bg:#F6F5F1; --ink:#2B2230; --muted:#7A6F7E; --line:#E2DDD4; --wine:#7A1F2B;
+  --serif:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --accent:#E8634A; --accent-ink:#fff; --card:#fff;
   --radius:20px;
   --display:'Unbounded', 'Manrope', system-ui, sans-serif;
@@ -41,21 +42,29 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- Старт ---------- */
-.hero{padding:26px 22px 24px;border-radius:28px;color:#fff;position:relative;overflow:hidden;
-  background:radial-gradient(120% 90% at 100% 0%, #F7B267 0%, rgba(247,178,103,0) 55%),
-             linear-gradient(150deg,#E8634A 0%,#B83B5E 60%,#6A2C70 100%)}
-.hero .blob{position:absolute;right:-30px;bottom:-40px;font-size:150px;opacity:.18;transform:rotate(-12deg)}
-.hero small{display:inline-block;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
-  background:rgba(255,255,255,.2);padding:6px 10px;border-radius:999px}
-.hero h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.12;margin:16px 0 12px}
-.hero p{margin:0;font-size:16px;opacity:.95;max-width:330px}
-.intro{margin:22px 4px 24px}
-.intro p{margin:0 0 12px}
-.meta{display:flex;gap:10px;margin:0 0 22px}
-.meta div{flex:1;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
-.meta b{display:block;font-family:var(--display);font-size:20px}
-.meta span{font-size:13px;color:var(--muted)}
-.fineprint{font-size:12.5px;color:var(--muted);text-align:center;margin-top:16px}
+#s-intro.active{display:flex;flex-direction:column;
+  min-height:calc(var(--tg-viewport-stable-height,100vh) - 48px - env(safe-area-inset-bottom))}
+.brandbar{display:flex;justify-content:space-between;font-size:11px;font-weight:600;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);margin:2px 2px 16px}
+.fan{position:relative;aspect-ratio:100/64;margin:0 0 22px}
+.fan img{position:absolute;aspect-ratio:4/5;object-fit:cover;border-radius:4px;background:#ECEAE4;
+  box-shadow:0 14px 30px rgba(43,34,48,.22)}
+.fan .main{width:44%;left:28%;top:0;z-index:2;box-shadow:0 18px 38px rgba(43,34,48,.3)}
+.fan .side{width:37%;top:13%;filter:saturate(.9) brightness(.96)}
+.fan .l{left:1%;transform:rotate(-7deg)}
+.fan .r{right:1%;transform:rotate(7deg)}
+.title{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.04;letter-spacing:-.01em;margin:0 0 14px}
+.title em{font-style:italic;color:var(--wine)}
+.lead{margin:0;font-size:15.5px;line-height:1.5;color:#4A4248}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  margin:22px 0 28px}
+.stats div{padding:14px 12px 12px}
+.stats div + div{border-left:1px solid var(--line)}
+.stats b{display:block;font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.1}
+.stats span{font-size:12.5px;color:var(--muted)}
+#s-intro .btn{margin-top:auto}
+.btn.wine{background:var(--wine);border-radius:6px;font-weight:600;font-size:16px;box-shadow:0 8px 20px rgba(122,31,43,.22)}
+.fineprint{font-size:12px;color:var(--muted);text-align:center;margin:14px 0 0}
 
 /* ---------- Вопросы ---------- */
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;min-height:36px}
@@ -133,23 +142,21 @@ button{font:inherit;color:inherit;cursor:pointer}
 
   <!-- СТАРТ -->
   <section class="screen active" id="s-intro">
-    <div class="hero">
-      <div class="blob">🫠</div>
-      <small>Тест · 3 минуты</small>
-      <h1>Какое у тебя «хреново»?</h1>
-      <p>Всё есть, а радости нет. 3 минуты, чтобы понять, что именно не так.</p>
+    <div class="brandbar"><span>Оля Ельчинская</span><span>Тест</span></div>
+    <div class="fan" id="fan" aria-hidden="true">
+      <img class="side l" data-card="Ф" alt="">
+      <img class="side r" data-card="З" alt="">
+      <img class="main" data-card="В" alt="">
     </div>
-    <div class="intro">
-      <p><b id="hello">Привет!</b> Всё есть, а радости нет? За этим стоят разные механизмы. Тест покажет, какой из них у тебя и что не даёт сдвинуться.</p>
-      <p>Выбирай вариант, который ближе всего, даже если он не идеальный.</p>
-    </div>
-    <div class="meta">
+    <h1 class="title">Какое у тебя <em>«хреново»</em>?</h1>
+    <p class="lead">Когда всё есть, а радости нет. 12 вопросов — и ты узнаешь, какое «хреново» именно у тебя.</p>
+    <div class="stats">
       <div><b>12</b><span>вопросов</span></div>
       <div><b>3</b><span>минуты</span></div>
       <div><b>6</b><span>типов</span></div>
     </div>
-    <button class="btn" id="startBtn">Начать</button>
-    <p class="fineprint">Авторский тест для самоисследования, не диагноз.</p>
+    <button class="btn wine" id="startBtn">Начать тест <span aria-hidden="true">→</span></button>
+    <p class="fineprint">Авторский тест для самоисследования, не диагноз</p>
   </section>
 
   <!-- ВОПРОС -->
@@ -347,7 +354,7 @@ const tg = window.Telegram && window.Telegram.WebApp;
 const inTG = !!(tg && tg.initData);
 const tgUser = inTG ? (tg.initDataUnsafe.user || {}) : {};
 if (tg) {
-  try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#FBF6F0'); tg.setBackgroundColor && tg.setBackgroundColor('#FBF6F0'); } catch(e){}
+  try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#F6F5F1'); tg.setBackgroundColor && tg.setBackgroundColor('#F6F5F1'); } catch(e){}
 }
 const haptic = (kind) => { try { tg && tg.HapticFeedback && (kind === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.selectionChanged()); } catch(e){} };
 
@@ -359,7 +366,11 @@ function toast(msg, ms=2800){ const t=$('toast'); t.textContent=msg; t.classList
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
-if (tgUser.first_name) $('hello').textContent = `Привет, ${tgUser.first_name}!`;
+// Веер карточек на стартовом экране; если какой-то картинки нет — веер прячем целиком
+document.querySelectorAll('#fan img').forEach(im => {
+  im.onerror = () => { $('fan').hidden = true; };
+  im.src = CONFIG.CARDS_DIR + TYPES[im.dataset.card].img;
+});
 
 /* ---------- Вопросы ---------- */
 function startQuiz(){
