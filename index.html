@@ -67,21 +67,25 @@ button{font:inherit;color:inherit;cursor:pointer}
 .fineprint{font-size:12px;color:var(--muted);text-align:center;margin:14px 0 0}
 
 /* ---------- Вопросы ---------- */
-.topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;min-height:36px}
-.back{border:0;background:#fff;border:1px solid var(--line);width:36px;height:36px;border-radius:12px;font-size:18px;flex:none}
-.progress{flex:1;height:8px;background:#EFE5DA;border-radius:99px;overflow:hidden}
-.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#F7B267,#E8634A);border-radius:99px;transition:width .35s ease}
-.counter{font-weight:700;font-size:14px;color:var(--muted);min-width:44px;text-align:right}
-.qbadge{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#B83B5E;
-  background:#FBE3E3;border-radius:999px;padding:5px 10px;margin-bottom:10px}
-.qtext{font-family:var(--display);font-weight:500;font-size:21px;line-height:1.28;margin:0 0 18px}
-.options{display:flex;flex-direction:column;gap:10px}
-.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:#fff;border:1.5px solid var(--line);
-  border-radius:16px;padding:14px 14px;font-size:15.5px;line-height:1.38;transition:border-color .15s, background .15s, transform .1s}
+.topbar{display:flex;align-items:center;gap:16px;margin:6px 0 40px;min-height:42px}
+.back{flex:none;width:42px;height:42px;border-radius:50%;background:transparent;border:1px solid #D9D4CC;
+  display:grid;place-items:center;color:var(--ink);padding:0}
+.back svg{width:14px;height:14px}
+.progress{flex:1;height:2px;background:#E4E0DA;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--wine);transition:width .35s ease}
+.counter{flex:none;font-family:var(--serif);font-size:19px;color:var(--ink);text-align:right;white-space:nowrap}
+.counter i{font-style:normal;color:#A39CA2;margin-left:2px}
+.qlabel{font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.qbadge{color:var(--wine)}
+.qtext{font-family:var(--serif);font-weight:500;font-size:31px;line-height:1.12;margin:0 0 26px}
+.options{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:16px;align-items:flex-start;text-align:left;width:100%;background:#FAF9F7;border:1px solid #E2DDD4;
+  border-radius:3px;padding:18px 16px 18px 14px;font-size:16px;line-height:1.38;color:var(--ink);
+  transition:border-color .15s, background .15s, transform .1s}
 .opt:active{transform:scale(.99)}
-.opt .n{flex:none;width:26px;height:26px;border-radius:9px;background:#F5EDE4;display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--muted)}
-.opt.sel{border-color:var(--accent);background:#FFF3EF}
-.opt.sel .n{background:var(--accent);color:#fff}
+.opt .n{flex:none;width:22px;text-align:center;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.05;color:#A39CA2}
+.opt.sel{border-color:var(--wine);background:#F2E6E8}
+.opt.sel .n{color:var(--wine)}
 
 /* ---------- Карточка результата ---------- */
 .rcard{position:relative;width:100%;aspect-ratio:4/5;border-radius:26px;overflow:hidden;color:#fff;container-type:inline-size;
@@ -97,21 +101,39 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rcard .image{font-size:4.5cqw;line-height:1.38;opacity:.96;margin-top:auto}
 .rcard .foot{display:flex;justify-content:space-between;align-items:center;margin-top:5cqw;font-size:3.2cqw;font-weight:700;opacity:.8}
 
-.result h2{font-family:var(--display);font-weight:700;font-size:22px;margin:26px 0 10px}
-.sect{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-top:12px}
-.sect h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-.sect ul{margin:0;padding:0;list-style:none}
-.sect li{position:relative;padding-left:24px;margin:7px 0}
-.sect li:before{content:"✓";position:absolute;left:0;top:0;font-weight:800;color:var(--accent)}
-.sect p{margin:0}
-.sect.task{background:#FFF7E8;border-color:#F6DDAE}
-.bridge{margin:18px 0 16px;padding:18px;border-radius:var(--radius);background:linear-gradient(150deg,#2B2230,#4A3350);color:#fff}
-.bridge p{margin:0 0 10px}
-.bridge p:last-child{margin:0}
-.actions{margin-top:16px}
-.note{font-size:12.5px;color:var(--muted);text-align:center;margin:14px 0 0}
-.status{font-size:13.5px;text-align:center;color:var(--muted);margin:12px 0 0;min-height:20px}
-.status.ok{color:#2F8A55}
+.rhead{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 18px}
+.rtitle{font-family:var(--serif);font-size:19px}
+.rtitle em{font-style:italic}
+.rlabel{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+#cardSlot{width:84%;margin:0 auto}
+.rphoto{aspect-ratio:4/5;box-shadow:0 16px 36px rgba(43,34,48,.18)}
+.rphoto img{width:100%;height:100%;object-fit:cover;display:block}
+.rimage{font-family:var(--serif);font-style:italic;font-size:26px;line-height:1.25;margin:30px 0 0;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.result h2{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1.1;margin:22px 0 12px}
+.recog{margin:0;padding:0;list-style:none}
+.recog li{position:relative;padding-left:36px;margin:10px 0;font-size:15.5px}
+.recog li:before{content:"";position:absolute;left:0;top:11px;width:17px;height:2px;background:var(--wine)}
+.result h3{margin:0 0 10px;font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+.trick{margin:26px 0 0;padding:2px 0 2px 28px;border-left:2px solid var(--wine)}
+.trick h3{color:var(--wine)}
+.trick p{margin:0;font-size:15.5px;line-height:1.55}
+.task{margin:28px 0 0;padding:20px 28px 22px;background:#DFE8F1}
+.task h3{color:#3E6A93}
+.task p{margin:0;font-family:var(--serif);font-weight:500;font-size:23px;line-height:1.25}
+/* Тёмный блок на всю ширину экрана и до низа страницы */
+.bridge{margin:28px 0 0;padding:28px 0 8px;background:#1C1A1D;color:#fff;
+  box-shadow:0 0 0 100vmax #1C1A1D;clip-path:inset(0 -100vmax -100vmax)}
+.bridge .dash{display:block;width:40px;height:2px;background:#B3263A;margin-bottom:24px}
+.bridge p{margin:0 0 22px;font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.75)}
+.bridge .quote{font-family:var(--serif);font-weight:500;font-size:29px;line-height:1.2;color:#fff;margin-bottom:16px}
+.btn.light{background:#fff;color:var(--ink);border-radius:4px;box-shadow:none;font-weight:600;font-size:16px}
+.btn.outline{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:4px;box-shadow:none;font-weight:500;font-size:16px}
+.links{display:flex;justify-content:center;gap:22px;margin-top:16px}
+.link{background:none;border:0;padding:6px 2px;color:rgba(255,255,255,.55);font-size:14.5px;text-decoration:underline;text-underline-offset:4px}
+.link[disabled]{opacity:.5;pointer-events:none}
+.bridge .note{font-size:12px;color:rgba(255,255,255,.4);text-align:center;margin:18px 0 0}
+.bridge .status{font-size:13px;text-align:center;color:rgba(255,255,255,.55);margin:10px 0 0;min-height:18px}
+.bridge .status.ok{color:#8FD0A6}
 
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;
   background:#2B2230;color:#fff;padding:12px 16px;border-radius:14px;font-size:14.5px;max-width:90vw;text-align:center;
@@ -162,12 +184,12 @@ button{font:inherit;color:inherit;cursor:pointer}
   <!-- ВОПРОС -->
   <section class="screen" id="s-quiz">
     <div class="topbar">
-      <button class="back" id="backBtn" aria-label="Назад">←</button>
+      <button class="back" id="backBtn" aria-label="Назад"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2 4.5 7l5 5"/></svg></button>
       <div class="progress"><i id="bar"></i></div>
-      <div class="counter" id="counter">1/12</div>
+      <div class="counter" id="counter">01 <i>/ 12</i></div>
     </div>
     <div id="qbox">
-      <div class="qbadge" id="qbadge" hidden>Решающий вопрос</div>
+      <div class="qlabel"><span id="qnum">Вопрос 1</span><span class="qbadge" id="qbadge" hidden> · решающий</span></div>
       <h2 class="qtext" id="qtext"></h2>
       <div class="options" id="options"></div>
     </div>
@@ -175,23 +197,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 
   <!-- РЕЗУЛЬТАТ -->
   <section class="screen result" id="s-result">
+    <div class="rhead"><span class="rtitle">Какое у тебя <em>«хреново»</em>?</span><span class="rlabel">Результат</span></div>
     <div id="cardSlot"></div>
+    <p class="rimage" id="r-image"></p>
     <h2>Узнаёшь?</h2>
-    <div class="sect"><ul id="r-recog"></ul></div>
-    <div class="sect"><h3>Фишка</h3><p id="r-trick"></p></div>
-    <div class="sect task"><h3 id="r-tasklabel">Задание</h3><p id="r-task"></p></div>
+    <ul class="recog" id="r-recog"></ul>
+    <div class="trick"><h3>Фишка</h3><p id="r-trick"></p></div>
+    <div class="task"><h3 id="r-tasklabel">Задание</h3><p id="r-task"></p></div>
     <div class="bridge">
-      <p>И да: «всё есть, а мне хреново» — это не неблагодарность, это информация.</p>
-      <p>Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага в PDF, забирай 👇</p>
+      <i class="dash"></i>
+      <p class="quote">«Всё есть, а мне хреново» — это не неблагодарность. Это информация.</p>
+      <p>Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF.</p>
+      <button class="btn light" id="stepsBtn">Забрать 5 шагов <span aria-hidden="true">→</span></button>
+      <button class="btn outline" id="shareBtn">Поделиться с подругой</button>
+      <div class="links">
+        <button class="link" id="pdfBtn">Сохранить в PDF</button>
+        <button class="link" id="againBtn">Пройти ещё раз</button>
+      </div>
+      <p class="status" id="sendStatus"></p>
+      <p class="note">Авторский тест для самоисследования, не диагноз</p>
     </div>
-    <div class="actions">
-      <button class="btn" id="stepsBtn">Получить 5 шагов</button>
-      <button class="btn secondary" id="pdfBtn">📄 Сохранить результат в PDF</button>
-      <button class="btn secondary" id="chatBtn" hidden>💬 Открыть результат в чате с ботом</button>
-      <button class="btn ghost" id="againBtn">Пройти ещё раз</button>
-    </div>
-    <p class="status" id="sendStatus"></p>
-    <p class="note">Авторский тест для самоисследования, не диагноз.</p>
   </section>
 </div>
 
@@ -380,8 +405,10 @@ function startQuiz(){
 }
 function renderQuestion(){
   const q = QUESTIONS[state.i], n = state.i + 1;
-  $('counter').textContent = `${n}/${QUESTIONS.length}`;
-  $('bar').style.width = `${(state.i)/QUESTIONS.length*100}%`;
+  const pad = (x) => String(x).padStart(2, '0');
+  $('counter').innerHTML = `${pad(n)} <i>/ ${pad(QUESTIONS.length)}</i>`;
+  $('qnum').textContent = `Вопрос ${n}`;
+  $('bar').style.width = `${n/QUESTIONS.length*100}%`;
   $('qbadge').hidden = !q.decisive;
   $('qtext').textContent = q.q;
   $('backBtn').style.visibility = state.i === 0 ? 'hidden' : 'visible';
@@ -432,7 +459,7 @@ preloadCards();
 /* ---------- Карточка и результат ---------- */
 function cardHTML(code, noImg){
   const t = TYPES[code];
-  if (cardImg[code] && !noImg) return `<div class="rcard"><img src="${esc(cardImg[code].src)}" alt="${esc(t.name)}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
+  if (cardImg[code] && !noImg) return `<div class="rphoto"><img src="${esc(cardImg[code].src)}" alt="${esc(t.name)}"></div>`;
   return `<div class="rcard"><div class="bg" style="background:${t.bg}"></div><div class="glow"></div><div class="glow2"></div>
     <div class="inner"><div class="kicker">Какое у тебя «хреново»?</div>
     <div class="emoji">${t.emoji}</div><div class="label">Твой тип</div>
@@ -442,12 +469,12 @@ function cardHTML(code, noImg){
 function renderResult(){
   const t = TYPES[state.result.type];
   $('cardSlot').innerHTML = cardHTML(state.result.type);
+  $('r-image').textContent = t.image;
   $('r-recog').innerHTML = t.recog.map(r => `<li>${esc(r)}</li>`).join('');
   $('r-trick').textContent = t.trick;
   $('r-tasklabel').textContent = t.taskLabel;
-  $('r-task').textContent = t.task;
+  $('r-task').textContent = t.task.replace(/([?!])»\.$/, '$1»');   // «…?». → «…?»
   $('sendStatus').textContent = ''; $('sendStatus').className = 'status';
-  $('chatBtn').hidden = !(inTG || CONFIG.BOT_USERNAME);
 }
 
 /* ---------- Ленивая загрузка библиотек для картинок и PDF ---------- */
@@ -598,9 +625,14 @@ $('pdfBtn').onclick = async () => {
   } finally { btn.disabled = false; btn.innerHTML = label; }
 };
 
-$('chatBtn').onclick = () => {
-  if (inTG) { tg.close(); return; }                     // закрываем Mini App — пользователь сразу в чате с ботом
-  window.open(`https://t.me/${CONFIG.BOT_USERNAME}`, '_blank');
+// «Поделиться с подругой»: ссылка на тест в боте (или на сайт, если бот не задан)
+$('shareBtn').onclick = async () => {
+  const url = CONFIG.BOT_USERNAME ? `https://t.me/${CONFIG.BOT_USERNAME}?startapp=share` : siteUrl();
+  const text = 'Всё есть, а радости нет? 3 минуты, чтобы понять, какое у тебя «хреново»';
+  const tgShare = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  if (inTG) { tg.openTelegramLink(tgShare); return; }
+  if (navigator.share) { try { await navigator.share({ title: 'Какое у тебя «хреново»?', text, url }); } catch(e) {} return; }
+  window.open(tgShare, '_blank');
 };
 $('stepsBtn').onclick = () => {
   if (!CONFIG.STEPS_URL) { toast('Ссылка на «5 шагов» ещё не настроена'); return; }
