@@ -11,7 +11,7 @@
  *  1. Принимает результат теста из Mini App, проверяет подпись Telegram (initData).
  *  2. Сам пересчитывает баллы по ключу и записывает строку в лист из CONFIG.SHEET_NAME («Участники Test-O1»).
  *  3. Присылает пользователю в чат с ботом карточку-картинку и расшифровку с кнопкой «Получить 5 шагов».
- *  4. По кнопке «Сохранить в PDF» присылает PDF-файл в чат.
+ *  4. Вместе с результатом присылает PDF-файл в чат.
  *  5. (Необязательно) через 2 дня отправляет напоминание с приглашением на встречу.
  *
  * Установка — в README.md. Коротко: заполнить CONFIG → запустить setup() → Развернуть → Веб-приложение.
@@ -20,7 +20,7 @@
 const CONFIG = {
   BOT_TOKEN: '',            // токен бота от @BotFather, например '1234567890:AA...'
   SHEET_NAME: 'Участники Test-O1', // лист, куда пишутся результаты (создастся сам, если его нет)
-  STEPS_URL: '',            // ссылка на PDF «5 шагов» (кнопка под результатом в чате)
+  STEPS_URL: '',            // ссылка на PDF «5 шагов»; пусто — берётся файл с сайта: <сайт>/share/5_steps.pdf
   MEETING_URL: '',          // ссылка на запись на встречу «С чего начать?» (для напоминания через 2 дня)
   REMINDER_AFTER_HOURS: 48, // через сколько часов слать напоминание (если MEETING_URL заполнен)
   ALLOW_WITHOUT_TELEGRAM: false, // true — принимать результаты без подписи Telegram (из обычного браузера). Небезопасно: любой сможет слать фальшивые записи
@@ -50,26 +50,46 @@ const TYPES = {
     image: 'Ты отлично играешь свою роль. Аплодисменты, цветы… Только сценарий писала не ты.',
     recog: ['«Как у всех: работа, семья, всё по плану»', 'Чего ждут другие, знаешь сразу. Чего хочешь ты, надо подумать. Долго', 'Иногда проскакивает: «Хорошо… но не моё»'],
     trick: 'когда-то подстроиться под чужие ожидания было лучшим решением: так тебя любили и хвалили. Ты не ошиблась, ты выросла. Теперь пора расслышать свой голос среди чужих.',
+    hl: ['Ты не ошиблась, ты выросла.'],
+    tags: ['Всё по плану', 'Ждёшь одобрения', '«Хорошо, но не моё»'],
+    plus: 'Ты чутко слышишь других. Эта же чуткость поможет услышать себя.',
+    minus: 'Ещё одна роль «как надо», даже самая правильная.',
     taskLabel: 'Задание', task: 'неделю лови каждое «надо» и спрашивай: «А это чей голос?»' },
   'Ч': { img: 'chemodan.jpg', name: 'Собранный чемодан', emoji: '🧳',
     image: 'Чемодан собран давно, билет есть. А ты всё сидишь на нём в прихожей.',
     recog: ['«В следующем году точно займусь своим». Говоришь лет пять', 'Начинать, так всерьёз: уволиться, вложиться, рискнуть всем', 'Сначала ремонт. Потом родители. Потом лето…'],
     trick: '«всё или ничего» звучит смело, а работает как тормоз. Шаг получается таким огромным, что его очень удобно откладывать.',
+    hl: ['Шаг получается таким огромным, что его очень удобно откладывать.'],
+    tags: ['Всё решено', 'Ждёшь момента', '«С понедельника»'],
+    plus: 'Ты точно знаешь, чего хочешь. Это редкость.',
+    minus: 'Ждать идеального момента и копить на «всё сразу».',
     taskLabel: 'Задание', task: 'найди шаг размером с пятничный вечер, а не с переезд.' },
   'Ф': { img: 'final.jpg', name: 'После финала', emoji: '💐',
     image: 'Спектакль закончился, зрители разошлись. А ты стоишь на сцене с букетом и не понимаешь, куда теперь.',
     recog: ['Дома тихо. Слишком тихо', '«Наконец поживёшь для себя!» А как это?', 'Свободное время есть, а радости от него нет'],
     trick: 'роль не просто занимала время, она отвечала на вопрос «кто я?». Теперь нужен новый ответ, и на этот раз для себя.',
+    hl: ['Теперь нужен новый ответ, и на этот раз для себя.'],
+    tags: ['Роль завершена', 'Дома тихо', '«А теперь что?»'],
+    plus: 'Ты умеешь заботиться всерьёз. Теперь эту силу можно направить на себя.',
+    minus: 'Срочно найти, о ком ещё заботиться.',
     taskLabel: 'Задание', task: 'вспомни, что ты любила делать до этой роли. Да-да, ещё до неё.' },
   'Б': { img: 'bunt.jpg', name: 'Тихий бунт', emoji: '🍵',
     image: 'Все лезут вверх по лестнице, а ты тихонько слезла и пошла в сад пить чай.',
     recog: ['Каталог домиков за городом интереснее карьерных планов', 'Мечтаешь о том, что мама назвала бы «шагом назад»', 'Представляешь разговор с близкими и откладываешь его'],
     trick: 'желание «меньше» — не лень и не слабость. Возможно, это самое честное, чего ты сейчас хочешь. Трудно не решиться, а разрешить себе.',
+    hl: ['Трудно не решиться, а разрешить себе.'],
+    tags: ['Хочется проще', 'Стыдно признаться', 'Молчишь своим'],
+    plus: 'Ты честно слышишь, чего хочешь. Многим до этого далеко.',
+    minus: 'Убеждать себя, что это просто усталость.',
     taskLabel: 'Задание', task: 'опиши свой идеальный вторник в той жизни. Без «а это вообще реально?».' },
   'З': { img: 'znayushaya.jpg', name: 'Знающая наизусть', emoji: '📚',
     image: 'Про себя ты знаешь всё: детство, мама, триггеры, тип привязанности. Можешь читать лекции. А жизнь почему-то не в курсе.',
     recog: ['Третья книга по психологии за месяц', '«Я понимаю, почему так делаю», и делаешь так же', 'Новые инсайты уже не вдохновляют, а утомляют'],
     trick: 'понять и изменить — два разных вида спорта. На вопрос «почему я такая?» можно отвечать бесконечно. Сдвиг начинается с другого вопроса: «что я сделаю иначе в среду?»',
+    hl: ['Сдвиг начинается с другого вопроса: «что я сделаю иначе в среду?»'],
+    tags: ['Всё понимаю', 'Ничего не меняется', 'Ещё один курс'],
+    plus: 'Ты отлично себя знаешь и не боишься смотреть внутрь.',
+    minus: 'Ещё одна книга или курс про себя.',
     taskLabel: 'Задание', task: 'выбери одну ситуацию, которая повторяется, и сделай в ней одно маленькое «не как обычно».' },
 };
 
@@ -96,7 +116,7 @@ function doPost(e) {
 
 // Проверка настроек: откройте ссылку /exec в браузере — увидите, всё ли настроено
 function doGet() {
-  const out = { ok: true, service: 'khrenovo-test', token: !!CONFIG.BOT_TOKEN, steps_url: !!CONFIG.STEPS_URL, meeting_url: !!CONFIG.MEETING_URL };
+  const out = { ok: true, service: 'khrenovo-test', token: !!CONFIG.BOT_TOKEN, steps_url: stepsUrl_(siteUrl_('')) || 'берётся с сайта: <сайт>/share/5_steps.pdf', meeting_url: !!CONFIG.MEETING_URL };
   if (CONFIG.BOT_TOKEN) {
     const me = tgApi_('getMe', {});
     out.bot = me.ok ? '@' + me.result.username : ('ошибка токена: ' + (me.description || ''));
@@ -151,7 +171,7 @@ function handleSubmit_(req, auth) {
   return { ok: true, type: t.name, sentToChat: sent === 'да', chatError: error };
 }
 
-// Повторно прислать PDF (кнопка «Сохранить в PDF» в приложении)
+// Повторно прислать PDF по запросу action: "pdf" (кнопку в приложении убрали в v3, обработчик оставлен)
 function handlePdf_(req, auth) {
   if (!auth || !auth.user.id) return { ok: false, error: 'telegram_only' };
   const code = CODES.indexOf(req.type) >= 0 ? req.type : null;
@@ -178,7 +198,8 @@ function sendResultToChat_(user, code, site, seconds, cardB64) {
   } catch (err) { console.error('PDF', err); }
 
   const kb = [];
-  if (CONFIG.STEPS_URL) kb.push([{ text: '🎁 Получить 5 шагов', url: CONFIG.STEPS_URL }]);
+  const steps = stepsUrl_(site);
+  if (steps) kb.push([{ text: '🎁 Получить 5 шагов', url: steps }]);
   if (site) kb.push([{ text: 'Открыть результат', web_app: { url: site + '?r=' + LATIN[code] } }]);
   const bot = botUsername_();
   // Делимся страницей share/<тип>.html: у неё в превью карточка этого типа; без сайта — прямой ссылкой на бота
@@ -226,7 +247,7 @@ function resultDetails_(code) {
 }
 // Сообщение для подруги (такое же, как в index.html → shareText)
 function shareText_(t) {
-  return 'Прошла тест «Какое у тебя „хреново“?». Я — ' + t.name + ' ' + t.emoji + '\nПопало прямо в точку. А у тебя какое?';
+  return 'Прошла тест — я «' + t.name + '». Попало прямо в точку. А у тебя какое «хреново»?';
 }
 function durationText_(sec) {
   if (sec < 60) return 'меньше чем за минуту';
@@ -252,7 +273,7 @@ function cardImage_(code, site, cardB64) {
 function buildPdf_(code, site, cardB64) {
   const t = TYPES[code];
   const img = cardImage_(code, site, cardB64);
-  const imgTag = img ? `<img src="data:${img.getContentType()};base64,${Utilities.base64Encode(img.getBytes())}" width="262" style="border:1px solid #e3dfe0">` : '';
+  const imgTag = img ? `<img src="data:${img.getContentType()};base64,${Utilities.base64Encode(img.getBytes())}" width="240" style="border:1px solid #e3dfe0">` : '';
   const date = Utilities.formatDate(new Date(), 'Europe/Moscow', 'dd.MM.yyyy');
   // Стиль экрана результата. Конвертер Google понимает только простую вёрстку: таблицы, цвета, рамки — без flex и веб-шрифтов
   const SERIF = "font-family:Georgia,'Times New Roman',serif;font-weight:normal";
@@ -270,7 +291,7 @@ function buildPdf_(code, site, cardB64) {
       <td style="${SERIF};font-size:14pt">Какое у тебя <i>«хреново»</i>?</td>
       <td align="right" style="${LBL};color:#615c63;white-space:nowrap">${date}</td></tr></table>
     <table width="100%" cellpadding="0" cellspacing="0"><tr>
-      ${imgTag ? `<td width="286" valign="top">${imgTag}</td>` : ''}
+      ${imgTag ? `<td width="264" valign="top">${imgTag}</td>` : ''}
       <td valign="top">
         <div style="${LBL};color:#615c63;margin-bottom:4px">Твой тип</div>
         <div style="${SERIF};font-size:26pt;line-height:1.1;margin:0 0 10px">${esc_(t.name)}</div>
@@ -298,7 +319,7 @@ function buildPdf_(code, site, cardB64) {
         <div style="width:22px;border-top:2px solid #c8102e;margin-bottom:12px;font-size:1px">&nbsp;</div>
         <div style="${SERIF};font-size:18pt;line-height:1.25;margin-bottom:10px">«Всё есть, а мне хреново» — это не неблагодарность. Это информация.</div>
         <div style="font-size:10.5pt;color:#615c63">Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить».</div>
-        ${CONFIG.STEPS_URL ? `<div style="font-size:10pt;color:#6e1f2e;font-weight:bold;margin-top:6px">Забрать 5 шагов: ${esc_(CONFIG.STEPS_URL)}</div>` : ''}
+        ${stepsUrl_(site) ? `<div style="font-size:10pt;color:#6e1f2e;font-weight:bold;margin-top:6px">Забрать 5 шагов: <a href="${esc_(stepsUrl_(site))}" style="color:#6e1f2e">${esc_(stepsUrl_(site))}</a></div>` : ''}
         <div style="font-size:8pt;color:#615c63;margin-top:14px">Авторский тест для самоисследования, не диагноз</div></td></tr></table>
     </body></html>`;
   return Utilities.newBlob(html, 'text/html', 'result.html').getAs('application/pdf')
@@ -320,6 +341,8 @@ function botUsername_() {
   if (!u) { const me = tgApi_('getMe', {}); u = me.ok ? me.result.username : ''; if (u) cache.put('bot_username', u, 21600); }
   return u;
 }
+// Ссылка на PDF «5 шагов»: из CONFIG.STEPS_URL, иначе файл share/5_steps.pdf на сайте с тестом
+function stepsUrl_(site) { return CONFIG.STEPS_URL || (site ? site + 'share/5_steps.pdf' : ''); }
 function cap_(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 /* ======================= Напоминание через 2 дня ======================= */
