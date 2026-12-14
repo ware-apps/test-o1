@@ -7,7 +7,8 @@
   Страница для кнопки «Поделиться»: мессенджеры берут отсюда картинку и текст превью (Open Graph),
   а человека, который открыл ссылку, сразу переносит в тест в боте.
   Если поменяется адрес сайта или бот — исправьте SITE и BOT ниже и адреса в og:url / og:image.
-  Картинка превью: cards/share.jpg (1200×630).
+  Картинка превью: cards/share.jpg (1200×630). Заменили картинку — увеличьте ?v= в og:image и twitter:image,
+  иначе Telegram покажет старую из своего кэша; затем обновите превью через @WebpageBot.
 -->
 <title>Какое у тебя «хреново»? — тест</title>
 <meta name="description" content="Всё есть, а радости нет. 12 вопросов, 5 минут — и ты узнаешь, какое «хреново» именно у тебя.">
@@ -16,12 +17,12 @@
 <meta property="og:title" content="Какое у тебя «хреново»?">
 <meta property="og:description" content="Всё есть, а радости нет. 12 вопросов, 5 минут — и ты узнаешь, какое «хреново» именно у тебя.">
 <meta property="og:url" content="https://ware-apps.github.io/test-o1/share.html">
-<meta property="og:image" content="https://ware-apps.github.io/test-o1/cards/share.jpg">
+<meta property="og:image" content="https://ware-apps.github.io/test-o1/cards/share.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Карточки результатов теста «Какое у тебя „хреново“?»">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://ware-apps.github.io/test-o1/cards/share.jpg">
+<meta name="twitter:image" content="https://ware-apps.github.io/test-o1/cards/share.jpg?v=2">
 <style>
   html,body{margin:0;height:100%;background:#f7f5f2;color:#1c1a1d;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
   main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center}
