@@ -102,7 +102,12 @@ function doPost(e) {
   try {
     // Сообщения из чата с ботом (вебхук Telegram, см. setWebhook): адрес содержит секрет ?hook=...
     if (e.parameter && e.parameter.hook) {
-      if (CONFIG.BOT_TOKEN && e.parameter.hook === hookSecret_()) handleUpdate_(JSON.parse(e.postData.contents));
+      if (!CONFIG.BOT_TOKEN) note_('нет BOT_TOKEN');
+      else if (e.parameter.hook !== hookSecret_()) note_('неверный секрет в адресе вебхука — запустите setWebhook() ещё раз');
+      else {
+        try { handleUpdate_(JSON.parse(e.postData.contents)); }
+        catch (err) { console.error(err); note_('ошибка скрипта: ' + (err && err.message || err)); }
+      }
       return json_({ ok: true });
     }
     const req = JSON.parse(e.postData.contents);
@@ -134,6 +139,11 @@ function doGet() {
     const w = tgApi_('getWebhookInfo', {});
     const url = w.ok ? String(w.result.url || '') : '';
     out.start_reply = !url ? 'не подключён — запустите setWebhook()' : (url.indexOf('script.google.com') >= 0 ? 'подключён' : 'бот подключён к другому сервису: ' + url.replace(/\?.*$/, ''));
+    if (url && CONFIG.WEBAPP_URL && url.replace(/\?.*$/, '') !== CONFIG.WEBAPP_URL) out.start_reply += ' (но на другой адрес /exec — запустите setWebhook())';
+    else if (url && url.indexOf('hook=' + hookSecret_()) < 0) out.start_reply += ' (но со старым секретом — запустите setWebhook())';
+    if (w.ok && w.result.last_error_message) out.webhook_last_error = w.result.last_error_message + ' (' + new Date(w.result.last_error_date * 1000).toISOString() + ')';
+    if (w.ok) out.webhook_pending = w.result.pending_update_count;
+    out.last_start = PropertiesService.getScriptProperties().getProperty('last_start') || 'ещё не было';
   }
   return json_(out);
 }
@@ -155,11 +165,17 @@ function handleUpdate_(u) {
   const cmd = m.text.match(/^\/start(?:@\w+)?(?:\s+(\S+))?/);
   if (!cmd) return;   // на другие сообщения бот не отвечает
   const site = siteUrl_('');
-  if (!site) { console.error('Не задан CONFIG.SITE_URL — некуда вести кнопку «Найти свою историю»'); return; }
+  if (!site) { note_('не задан CONFIG.SITE_URL — некуда вести кнопку'); return; }
   // Метка из ссылки t.me/<бот>?start=<метка> передаётся в тест и попадёт в колонку «Источник»
   const src = cleanSrc_(cmd[1]);
-  tgApi_('sendMessage', { chat_id: String(m.chat.id), text: START_TEXT,
+  const r = tgApi_('sendMessage', { chat_id: String(m.chat.id), text: START_TEXT,
     reply_markup: JSON.stringify({ inline_keyboard: [[{ text: START_BUTTON, web_app: { url: site + (src ? '?src=' + src : '') } }]] }) });
+  note_(r.ok ? 'ответ отправлен' + (src ? ' (метка ' + src + ')' : '') : 'Telegram отклонил ответ: ' + (r.description || 'неизвестная ошибка'));
+}
+// Итог последнего «Старт» — виден по ссылке /exec в поле last_start
+function note_(s) {
+  console.log('Старт: ' + s);
+  PropertiesService.getScriptProperties().setProperty('last_start', Utilities.formatDate(new Date(), 'Europe/Moscow', 'dd.MM.yyyy HH:mm:ss') + ' — ' + s);
 }
 
 // Подключить ответ на «Старт»: запустите один раз вручную ПОСЛЕ развертывания (и после «Новое развертывание», если менялся адрес /exec)
