@@ -638,7 +638,7 @@ async function submitResult(resend){
       siteUrl: siteUrl(),
       card: await cardForServer(),
       platform: tg.platform || '',
-      // Метка источника из кнопки бота «Начать тест» (index.html?src=...) — для колонки «Источник»
+      // Метка источника из кнопки бота «Пройти тест» (index.html?src=...) — для колонки «Источник»
       src: new URLSearchParams(location.search).get('src') || '',
     });
     if (j.sentToChat) {
