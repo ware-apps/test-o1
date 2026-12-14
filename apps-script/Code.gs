@@ -202,9 +202,9 @@ function sendResultToChat_(user, code, site, seconds, cardB64) {
   if (steps) kb.push([{ text: '🎁 Получить 5 шагов', url: steps }]);
   if (site) kb.push([{ text: 'Открыть результат', web_app: { url: site + '?r=' + LATIN[code] } }]);
   const bot = botUsername_();
-  // Делимся страницей share/<тип>.html: у неё в превью карточка этого типа; без сайта — прямой ссылкой на бота
+  // Делимся страницей share.html: у неё в превью веер карточек; без сайта — прямой ссылкой на бота
   // Метка bot_share попадёт в колонку «Источник» у тех, кто пришёл по этой кнопке
-  const shareUrl = site ? site + 'share/' + t.img.replace(/\.\w+$/, '') + '.html?src=bot_share' : 'https://t.me/' + bot + '?startapp=bot_share';
+  const shareUrl = site ? site + 'share.html?src=bot_share' : 'https://t.me/' + bot + '?startapp=bot_share';
   if (bot || site) kb.push([{ text: 'Поделиться с подругой', url: 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) +
     '&text=' + encodeURIComponent(shareText_(t)) }]);
   tgApi_('sendMessage', { chat_id: chat, parse_mode: 'HTML',

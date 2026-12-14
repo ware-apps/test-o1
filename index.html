@@ -659,13 +659,13 @@ async function submitResult(resend){
 function taskText(t){ return t.task.replace(/([?!])»\.$/, '$1»'); }
 // Сообщение для подруги (текст из теста v3; меняется здесь и в shareText_ в Code.gs)
 function shareText(t){ return `Прошла тест — я «${t.name}». Попало прямо в точку. А у тебя какое «хреново»?`; }
-// «Поделиться с подругой»: ссылка на share/<тип>.html — у неё в превью карточка этого типа,
+// «Поделиться с подругой»: ссылка на share.html — у неё в превью веер карточек (cards/share.jpg),
 // а открывшего ссылку она переносит на старт теста в боте. Если сайт открыт не по https (локально) — ссылка прямо на бота.
 $('shareBtn').onclick = async () => {
   const t = TYPES[state.result.type];
   const base = siteUrl().replace(/[^/]*$/, '');
   // Метка app_share попадёт в колонку «Источник» у тех, кто пришёл по этой кнопке
-  const url = location.protocol === 'https:' ? base + 'share/' + t.img.replace(/\.\w+$/, '') + '.html?src=app_share'
+  const url = location.protocol === 'https:' ? base + 'share.html?src=app_share'
     : CONFIG.BOT_USERNAME ? `https://t.me/${CONFIG.BOT_USERNAME}?startapp=app_share` : siteUrl();
   const text = shareText(t);
   const tgShare = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
