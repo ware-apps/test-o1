@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Какое у тебя «хреново»?</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ================= НАСТРОЙКИ =================
+   Все настройки — в объекте CONFIG в начале <script> ниже. */
+:root{
+  --bg:#FBF6F0; --ink:#2B2230; --muted:#7A6F7E; --line:#EADFD3;
+  --accent:#E8634A; --accent-ink:#fff; --card:#fff;
+  --radius:20px;
+  --display:'Unbounded', 'Manrope', system-ui, sans-serif;
+  --text:'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--text);font-size:16px;line-height:1.45}
+body{min-height:100vh;min-height:var(--tg-viewport-stable-height,100vh)}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:520px;margin:0 auto;padding:20px 18px calc(28px + env(safe-area-inset-bottom))}
+.screen{display:none;animation:fade .35s ease}
+.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- Кнопки ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:16px;
+  padding:16px 18px;font-weight:700;font-size:17px;background:var(--accent);color:var(--accent-ink);
+  box-shadow:0 6px 18px rgba(232,99,74,.28);transition:transform .1s, opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.btn.secondary{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.btn.ghost{background:transparent;color:var(--muted);box-shadow:none;font-weight:600;font-size:15px;padding:10px}
+.btn + .btn{margin-top:10px}
+.spinner{width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Старт ---------- */
+.hero{padding:26px 22px 24px;border-radius:28px;color:#fff;position:relative;overflow:hidden;
+  background:radial-gradient(120% 90% at 100% 0%, #F7B267 0%, rgba(247,178,103,0) 55%),
+             linear-gradient(150deg,#E8634A 0%,#B83B5E 60%,#6A2C70 100%)}
+.hero .blob{position:absolute;right:-30px;bottom:-40px;font-size:150px;opacity:.18;transform:rotate(-12deg)}
+.hero small{display:inline-block;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  background:rgba(255,255,255,.2);padding:6px 10px;border-radius:999px}
+.hero h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.12;margin:16px 0 12px}
+.hero p{margin:0;font-size:16px;opacity:.95;max-width:330px}
+.intro{margin:22px 4px 24px}
+.intro p{margin:0 0 12px}
+.meta{display:flex;gap:10px;margin:0 0 22px}
+.meta div{flex:1;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.meta b{display:block;font-family:var(--display);font-size:20px}
+.meta span{font-size:13px;color:var(--muted)}
+.fineprint{font-size:12.5px;color:var(--muted);text-align:center;margin-top:16px}
+
+/* ---------- Вопросы ---------- */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;min-height:36px}
+.back{border:0;background:#fff;border:1px solid var(--line);width:36px;height:36px;border-radius:12px;font-size:18px;flex:none}
+.progress{flex:1;height:8px;background:#EFE5DA;border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#F7B267,#E8634A);border-radius:99px;transition:width .35s ease}
+.counter{font-weight:700;font-size:14px;color:var(--muted);min-width:44px;text-align:right}
+.qbadge{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#B83B5E;
+  background:#FBE3E3;border-radius:999px;padding:5px 10px;margin-bottom:10px}
+.qtext{font-family:var(--display);font-weight:500;font-size:21px;line-height:1.28;margin:0 0 18px}
+.options{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:#fff;border:1.5px solid var(--line);
+  border-radius:16px;padding:14px 14px;font-size:15.5px;line-height:1.38;transition:border-color .15s, background .15s, transform .1s}
+.opt:active{transform:scale(.99)}
+.opt .n{flex:none;width:26px;height:26px;border-radius:9px;background:#F5EDE4;display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--muted)}
+.opt.sel{border-color:var(--accent);background:#FFF3EF}
+.opt.sel .n{background:var(--accent);color:#fff}
+
+/* ---------- Карточка результата ---------- */
+.rcard{position:relative;width:100%;aspect-ratio:4/5;border-radius:26px;overflow:hidden;color:#fff;container-type:inline-size;
+  box-shadow:0 18px 40px rgba(43,34,48,.18)}
+.rcard .bg{position:absolute;inset:0}
+.rcard .glow{position:absolute;width:85%;aspect-ratio:1;border-radius:50%;right:-25%;top:-18%;background:rgba(255,255,255,.16)}
+.rcard .glow2{position:absolute;width:60%;aspect-ratio:1;border-radius:50%;left:-22%;bottom:-14%;background:rgba(255,255,255,.10)}
+.rcard .inner{position:absolute;inset:0;padding:8cqw 8cqw 7cqw;display:flex;flex-direction:column}
+.rcard .kicker{font-weight:800;font-size:3.6cqw;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.rcard .emoji{font-size:24cqw;line-height:1;margin:9cqw 0 6cqw;filter:drop-shadow(0 2cqw 3cqw rgba(0,0,0,.15))}
+.rcard .label{font-weight:700;font-size:4cqw;opacity:.85;margin-bottom:1.5cqw}
+.rcard .name{font-family:var(--display);font-weight:700;font-size:9.6cqw;line-height:1.08;margin:0 0 4cqw}
+.rcard .image{font-size:4.5cqw;line-height:1.38;opacity:.96;margin-top:auto}
+.rcard .foot{display:flex;justify-content:space-between;align-items:center;margin-top:5cqw;font-size:3.2cqw;font-weight:700;opacity:.8}
+
+.result h2{font-family:var(--display);font-weight:700;font-size:22px;margin:26px 0 10px}
+.sect{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-top:12px}
+.sect h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.sect ul{margin:0;padding:0;list-style:none}
+.sect li{position:relative;padding-left:24px;margin:7px 0}
+.sect li:before{content:"✓";position:absolute;left:0;top:0;font-weight:800;color:var(--accent)}
+.sect p{margin:0}
+.sect.task{background:#FFF7E8;border-color:#F6DDAE}
+.bridge{margin:18px 0 16px;padding:18px;border-radius:var(--radius);background:linear-gradient(150deg,#2B2230,#4A3350);color:#fff}
+.bridge p{margin:0 0 10px}
+.bridge p:last-child{margin:0}
+.actions{margin-top:16px}
+.note{font-size:12.5px;color:var(--muted);text-align:center;margin:14px 0 0}
+.status{font-size:13.5px;text-align:center;color:var(--muted);margin:12px 0 0;min-height:20px}
+.status.ok{color:#2F8A55}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;
+  background:#2B2230;color:#fff;padding:12px 16px;border-radius:14px;font-size:14.5px;max-width:90vw;text-align:center;
+  transition:all .25s ease;z-index:50;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Скрытая область для рендера картинок и PDF */
+#render{position:fixed;left:-10000px;top:0;pointer-events:none}
+.pdfpage{width:794px;height:1123px;background:#fff;color:#2B2230;font-family:var(--text);padding:48px 56px;display:flex;flex-direction:column}
+.pdfpage .ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #F0E6DC;padding-bottom:14px;margin-bottom:24px}
+.pdfpage .ph b{font-family:var(--display);font-size:20px}
+.pdfpage .ph span{font-size:14px;color:#7A6F7E}
+.pdfpage .top{display:flex;gap:28px}
+.pdfpage .top img{width:340px;height:425px;border-radius:22px;flex:none}
+.pdfpage .top .col{flex:1}
+.pdfpage h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#7A6F7E}
+.pdfpage .col ul{margin:0 0 18px;padding-left:18px}
+.pdfpage .col li{margin:8px 0;font-size:18px;line-height:1.4}
+.pdfpage .blk{font-size:18.5px;line-height:1.5;margin:0 0 22px}
+.pdfpage .taskbox{background:#FFF7E8;border:1px solid #F6DDAE;border-radius:16px;padding:20px 22px;margin:8px 0 24px;font-size:19px;line-height:1.5}
+.pdfpage .bridgebox{background:#2B2230;color:#fff;border-radius:16px;padding:20px 22px;font-size:17px;line-height:1.5}
+.pdfpage .bridgebox p{margin:0 0 10px}
+.pdfpage .pf{margin-top:auto;font-size:13px;color:#7A6F7E;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- СТАРТ -->
+  <section class="screen active" id="s-intro">
+    <div class="hero">
+      <div class="blob">🫠</div>
+      <small>Тест · 3 минуты</small>
+      <h1>Какое у тебя «хреново»?</h1>
+      <p>Всё есть, а радости нет. 3 минуты, чтобы понять, что именно не так.</p>
+    </div>
+    <div class="intro">
+      <p><b id="hello">Привет!</b> Всё есть, а радости нет? За этим стоят разные механизмы. Тест покажет, какой из них у тебя и что не даёт сдвинуться.</p>
+      <p>Выбирай вариант, который ближе всего, даже если он не идеальный.</p>
+    </div>
+    <div class="meta">
+      <div><b>12</b><span>вопросов</span></div>
+      <div><b>3</b><span>минуты</span></div>
+      <div><b>6</b><span>типов</span></div>
+    </div>
+    <button class="btn" id="startBtn">Начать</button>
+    <p class="fineprint">Авторский тест для самоисследования, не диагноз.</p>
+  </section>
+
+  <!-- ВОПРОС -->
+  <section class="screen" id="s-quiz">
+    <div class="topbar">
+      <button class="back" id="backBtn" aria-label="Назад">←</button>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="counter" id="counter">1/12</div>
+    </div>
+    <div id="qbox">
+      <div class="qbadge" id="qbadge" hidden>Решающий вопрос</div>
+      <h2 class="qtext" id="qtext"></h2>
+      <div class="options" id="options"></div>
+    </div>
+  </section>
+
+  <!-- РЕЗУЛЬТАТ -->
+  <section class="screen result" id="s-result">
+    <div id="cardSlot"></div>
+    <h2>Узнаёшь?</h2>
+    <div class="sect"><ul id="r-recog"></ul></div>
+    <div class="sect"><h3>Фишка</h3><p id="r-trick"></p></div>
+    <div class="sect task"><h3 id="r-tasklabel">Задание</h3><p id="r-task"></p></div>
+    <div class="bridge">
+      <p>И да: «всё есть, а мне хреново» — это не неблагодарность, это информация.</p>
+      <p>Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага в PDF, забирай 👇</p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="stepsBtn">Получить 5 шагов</button>
+      <button class="btn secondary" id="pdfBtn">📄 Сохранить результат в PDF</button>
+      <button class="btn secondary" id="chatBtn" hidden>💬 Открыть результат в чате с ботом</button>
+      <button class="btn ghost" id="againBtn">Пройти ещё раз</button>
+    </div>
+    <p class="status" id="sendStatus"></p>
+    <p class="note">Авторский тест для самоисследования, не диагноз.</p>
+  </section>
+</div>
+
+<div id="render"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   НАСТРОЙКИ — заполните перед публикацией (см. README.md)
+   ===================================================================== */
+const CONFIG = {
+  // URL веб-приложения Google Apps Script (Развернуть → Веб-приложение), оканчивается на /exec
+  API_URL: "https://script.google.com/macros/s/AKfycbxOXq-SC549KXyjn7bukXlHBEVOGCNjAWqq5SCHtKghvz44RzKJsLLCix-kJFFiT7pQ/exec",
+  // Имя бота без @ — для кнопки «Открыть чат с ботом» вне Telegram
+  BOT_USERNAME: "WareAppsBot",
+  // Ссылка на PDF «5 шагов» (Google Drive, Яндекс Диск и т.п.)
+  STEPS_URL: "",
+  // Папка с картинками карточек результатов (1080×1350, соотношение 4:5).
+  // Имена файлов — в поле img у каждого типа ниже. Если файла нет, карточка рисуется автоматически.
+  CARDS_DIR: "cards/",
+};
+
+/* =====================================================================
+   ДАННЫЕ ТЕСТА (из «Тест «Какое у тебя „хреново“?» — финальный комплект»)
+   В — Взявшая вершину · Г — Героиня чужого сценария · Ч — Собранный чемодан
+   Ф — После финала · Б — Тихий бунт · З — Знающая наизусть
+   ===================================================================== */
+const QUESTIONS = [
+  {q:"Воскресенье, вечер. О чём ты думаешь?", a:{
+    В:"Неделя прошла продуктивно, всё сделала. А радости ноль",
+    Г:"Завтра опять играть роль правильной жены, мамы, сотрудницы",
+    Ч:"Завтра понедельник! Вот с него и начну всё менять",
+    Ф:"Как-то тихо. Раньше в это время дома было шумно",
+    Б:"Уехать бы в домик у моря и никому ничего не объяснять",
+    З:"Я знаю, почему мне так. Но легче не становится"}},
+  {q:"Подруга спрашивает: «Как ты?» Ты отвечаешь…", a:{
+    В:"«Всё отлично, меня повысили!» — а внутри пусто",
+    Г:"«Как у всех: работа, семья, всё по плану»",
+    Ч:"«Нормально. Вот в следующем году точно займусь своим»",
+    Ф:"«Странно. Все разъехались, а я не знаю, куда себя деть»",
+    Б:"«Устала от гонки. Хочу работать меньше и жить спокойнее, но своим пока не говорю»",
+    З:"«Сложно. Но я уже всё про себя разобрала»"}},
+  {q:"Что лежит у тебя на прикроватной тумбочке?", a:{
+    В:"Ежедневник с новыми целями",
+    Г:"Книга, которую «надо прочитать»",
+    Ч:"Блокнот с идеями своего дела",
+    Ф:"Альбом с семейными фото",
+    Б:"Каталог домиков за городом",
+    З:"Третья за месяц книга по психологии"}},
+  {q:"Какую фразу ты чаще всего говоришь себе?", a:{
+    В:"«И это всё?»", Г:"«Так надо»", Ч:"«Потом»",
+    Ф:"«А теперь-то что?»", Б:"«Хватит гнаться»", З:"«Я знаю, откуда это»"}},
+  {q:"Если бы твой 2026 был фильмом, он назывался бы…", a:{
+    В:"«Миссия выполнима. А дальше что?»",
+    Г:"«Жизнь, которую выбрали за меня»",
+    Ч:"«Отложенный старт»",
+    Ф:"«После титров»",
+    Б:"«Сбежавшая с беговой дорожки»",
+    З:"«Я всё понимаю»"}},
+  {q:"Внезапно выпал свободный вечер. Ты…", a:{
+    В:"Сразу придумываю, чем полезным его занять",
+    Г:"Делаю то, чего от меня ждут: дела, гости, звонок маме",
+    Ч:"Открываю заметки про своё дело… и закрываю",
+    Ф:"Брожу по дому и не понимаю, куда себя деть",
+    Б:"Мечтаю, как жила бы так каждый день, если сбавить темп",
+    З:"Включаю подкаст про психологию"}},
+  {q:"Какой совет бесит тебя больше всего?", a:{
+    В:"«Поставь новую цель!» Ставлю, не помогает",
+    Г:"«Тебе же так повезло, чего ещё надо?»",
+    Ч:"«Просто начни!»",
+    Ф:"«Ну наконец поживёшь для себя!»",
+    Б:"«Ты с ума сошла, такую работу бросать?»",
+    З:"«Сходи к психологу». Была, и не раз"}},
+  {q:"Как ты пишешь цели на новый год?", a:{
+    В:"Ставлю амбициозные. Выполню, а радости опять не будет",
+    Г:"Пишу то, что «пора»: повышение, ремонт, похудеть",
+    Ч:"Переписываю одну и ту же цель из года в год",
+    Ф:"Раньше все цели были про семью, а теперь не знаю, что писать",
+    Б:"Хочется написать «делать меньше», но рука не поднимается",
+    З:"Сначала разбираю, почему не сработали прошлые"}},
+  {q:"Тебе дали год отпуска с сохранением зарплаты. Ты…", a:{
+    В:"Через месяц придумаю новый проект: без цели тревожно",
+    Г:"Сначала спрошу близких, на что его лучше потратить",
+    Ч:"Уволюсь и наконец займусь своим, по-другому ведь не начнёшь",
+    Ф:"Растеряюсь: столько времени, и не на кого его тратить",
+    Б:"Уеду туда, где тихо, и, может, не вернусь в прежний ритм",
+    З:"Пройду ещё пару курсов про себя"}},
+  {q:"Твоя тайная мечта…", a:{
+    В:"Почувствовать, что всё это было не зря",
+    Г:"Хоть раз выбрать, не оглядываясь на других",
+    Ч:"Наконец открыть своё дело или написать книгу",
+    Ф:"Снова понимать, ради чего я встаю утром",
+    Б:"Перестать карабкаться вверх и жить медленнее",
+    З:"Перестать анализировать и просто жить иначе"}},
+  {q:"Когда ты получаешь то, чего хотела…", a:{
+    В:"Радуюсь пару дней, потом ищу новую цель",
+    Г:"Сначала думаю, что скажут близкие",
+    Ч:"Если честно, своё я пока не получала: всё откладываю",
+    Ф:"Раньше главные радости были за семью, а свои… не привыкла",
+    Б:"Понимаю, что хотела вообще не этого",
+    З:"Сразу разбираю, почему радости меньше, чем могло бы быть"}},
+  {q:"Какая фраза больше всего про тебя?", decisive:true, a:{
+    В:"«Добилась — и не радует»",
+    Г:"«Хорошо, но не моё»",
+    Ч:"«Знаю, куда тянет, но не иду»",
+    Ф:"«Роль закончилась, а на её месте пусто»",
+    Б:"«Хочу не больше, а другого»",
+    З:"«Всё понимаю, но ничего не меняется»"}},
+];
+
+const TYPES = {
+  В:{img:"vershina.jpg", name:"Взявшая вершину", emoji:"🏔️", bg:"linear-gradient(160deg,#9DB7DF 0%,#5C74A8 55%,#3B4A7A 100%)",
+    image:"Ты забралась на вершину, огляделась, а там туман и ветер. Где обещанный вид?",
+    recog:["Повысили, порадовалась до пятницы","Поздравляют, а ты: «Ну да, ну да»","Новая цель нужна как таблетка от пустоты"],
+    trick:"От цели ты ждала не результата, а чувства «ну вот, теперь я молодец». А чувство в комплект не входило. Ты не сломалась, просто старый моторчик «достичь» отработал своё.",
+    taskLabel:"Задание на январь", task:"Спроси себя не «куда дальше?», а «что я хотела почувствовать?»."},
+  Г:{img:"geroinya.jpg", name:"Героиня чужого сценария", emoji:"🎭", bg:"linear-gradient(160deg,#F08A7E 0%,#C2414B 50%,#7A1F3D 100%)",
+    image:"Ты отлично играешь свою роль. Аплодисменты, цветы… Только сценарий писала не ты.",
+    recog:["«Как у всех: работа, семья, всё по плану»","Чего ждут другие, знаешь сразу. Чего хочешь ты, надо подумать. Долго","Иногда проскакивает: «Хорошо… но не моё»"],
+    trick:"Силой тебе этот сценарий никто не навязывал. Ты сама его взяла, потому что так было безопаснее и так тебя любили. Бунтовать не нужно, нужно расслышать свой голос среди чужих.",
+    taskLabel:"Задание", task:"Неделю лови каждое «надо» и спрашивай: «А это чей голос?»"},
+  Ч:{img:"chemodan.jpg", name:"Собранный чемодан", emoji:"🧳", bg:"linear-gradient(160deg,#FFD07A 0%,#F2A541 45%,#D9653B 100%)",
+    image:"Чемодан собран давно, билет есть. А ты всё сидишь на нём в прихожей.",
+    recog:["«В следующем году точно займусь своим». Говоришь лет пять","Начинать, так всерьёз: уволиться, вложиться, рискнуть всем","Сначала ремонт. Потом родители. Потом лето…"],
+    trick:"«Всё или ничего» звучит смело, а работает как тормоз. Шаг получается таким огромным, что его очень удобно откладывать.",
+    taskLabel:"Задание", task:"Найди шаг размером с пятничный вечер, а не с переезд."},
+  Ф:{img:"final.jpg", name:"После финала", emoji:"💐", bg:"linear-gradient(160deg,#D9C4F0 0%,#A487D1 50%,#5F4A99 100%)",
+    image:"Спектакль закончился, зрители разошлись. А ты стоишь на сцене с букетом и не понимаешь, куда теперь.",
+    recog:["Дома тихо. Слишком тихо","«Наконец поживёшь для себя!» А как это?","Свободное время есть, а радости от него нет"],
+    trick:"Роль не просто занимала время, она отвечала на вопрос «кто я?». Теперь нужен новый ответ, и на этот раз для себя.",
+    taskLabel:"Задание", task:"Вспомни, что ты любила делать до этой роли. Да-да, ещё до неё."},
+  Б:{img:"bunt.jpg", name:"Тихий бунт", emoji:"🍵", bg:"linear-gradient(160deg,#BFE0B5 0%,#7DB68A 50%,#3F7A5E 100%)",
+    image:"Все лезут вверх по лестнице, а ты тихонько слезла и пошла в сад пить чай.",
+    recog:["Каталог домиков за городом интереснее карьерных планов","Мечтаешь о том, что мама назвала бы «шагом назад»","Представляешь разговор с близкими и откладываешь его"],
+    trick:"Желание «меньше» — не лень и не слабость. Возможно, это самое честное, чего ты сейчас хочешь. Трудно не решиться, а разрешить себе.",
+    taskLabel:"Задание", task:"Опиши свой идеальный вторник в той жизни. Без «а это вообще реально?»."},
+  З:{img:"znayushaya.jpg", name:"Знающая наизусть", emoji:"📚", bg:"linear-gradient(160deg,#8FD3CF 0%,#3E9AA0 50%,#2A4E68 100%)",
+    image:"Про себя ты знаешь всё: детство, мама, триггеры, тип привязанности. Можешь читать лекции. А жизнь почему-то не в курсе.",
+    recog:["Третья книга по психологии за месяц","«Я понимаю, почему так делаю», и делаешь так же","Новые инсайты уже не вдохновляют, а утомляют"],
+    trick:"Понять и изменить — два разных вида спорта. На вопрос «почему я такая?» можно отвечать бесконечно. Сдвиг начинается с другого вопроса: «что я сделаю иначе в среду?»",
+    taskLabel:"Задание", task:"Выбери одну ситуацию, которая повторяется, и сделай в ней одно маленькое «не как обычно»."},
+};
+const CODES = ["В","Г","Ч","Ф","Б","З"];
+
+/* ---------- Подсчёт баллов (ключ из PDF) ----------
+   Вопросы 1–11 дают 1 балл, вопрос 12 — 2 балла.
+   Ничья → побеждает лидер, выбранный позже других. */
+function scoreAnswers(answers){
+  const scores = {}, last = {};
+  CODES.forEach(c => { scores[c] = 0; last[c] = -1; });
+  answers.forEach((c, i) => { scores[c] += (i === 11 ? 2 : 1); last[c] = i; });
+  const max = Math.max(...CODES.map(c => scores[c]));
+  const leaders = CODES.filter(c => scores[c] === max);
+  leaders.sort((a, b) => last[b] - last[a]);
+  return { type: leaders[0], scores };
+}
+
+/* ---------- Telegram ---------- */
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTG = !!(tg && tg.initData);
+const tgUser = inTG ? (tg.initDataUnsafe.user || {}) : {};
+if (tg) {
+  try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#FBF6F0'); tg.setBackgroundColor && tg.setBackgroundColor('#FBF6F0'); } catch(e){}
+}
+const haptic = (kind) => { try { tg && tg.HapticFeedback && (kind === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.selectionChanged()); } catch(e){} };
+
+/* ---------- Состояние ---------- */
+const state = { i: 0, answers: [], order: [], result: null, cardJpeg: null, sent: false };
+const $ = (id) => document.getElementById(id);
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); window.scrollTo(0,0); }
+function toast(msg, ms=2800){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), ms); }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+if (tgUser.first_name) $('hello').textContent = `Привет, ${tgUser.first_name}!`;
+
+/* ---------- Вопросы ---------- */
+function startQuiz(){
+  state.i = 0; state.answers = []; state.result = null; state.cardJpeg = null; state.sent = false;
+  state.order = QUESTIONS.map(() => shuffle(CODES));   // порядок вариантов перемешан
+  renderQuestion(); show('s-quiz');
+}
+function renderQuestion(){
+  const q = QUESTIONS[state.i], n = state.i + 1;
+  $('counter').textContent = `${n}/${QUESTIONS.length}`;
+  $('bar').style.width = `${(state.i)/QUESTIONS.length*100}%`;
+  $('qbadge').hidden = !q.decisive;
+  $('qtext').textContent = q.q;
+  $('backBtn').style.visibility = state.i === 0 ? 'hidden' : 'visible';
+  const box = $('options'); box.innerHTML = '';
+  state.order[state.i].forEach((code, k) => {
+    const b = document.createElement('button');
+    b.className = 'opt' + (state.answers[state.i] === code ? ' sel' : '');
+    b.innerHTML = `<span class="n">${k+1}</span><span>${esc(q.a[code])}</span>`;
+    b.onclick = () => choose(code, b);
+    box.appendChild(b);
+  });
+  const qb = $('qbox'); qb.style.animation='none'; void qb.offsetWidth; qb.style.animation='fade .3s ease';
+}
+let busy = false;
+function choose(code, el){
+  if (busy) return; busy = true; haptic();
+  document.querySelectorAll('.opt').forEach(o => o.classList.remove('sel')); el.classList.add('sel');
+  state.answers[state.i] = code;
+  setTimeout(() => {
+    busy = false;
+    if (state.i < QUESTIONS.length - 1) { state.i++; renderQuestion(); }
+    else { $('bar').style.width = '100%'; finishQuiz(); }
+  }, 260);
+}
+$('backBtn').onclick = () => { if (state.i > 0) { state.i--; renderQuestion(); } };
+$('startBtn').onclick = startQuiz;
+
+/* ---------- Результат (контакты берутся из Telegram, форма не нужна) ---------- */
+function finishQuiz(){
+  state.result = scoreAnswers(state.answers);
+  renderResult(); show('s-result'); haptic('ok');
+  // Просим разрешение писать в чат (если Mini App открыт не из чата с ботом), затем отправляем
+  if (inTG && tg.requestWriteAccess && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9')) {
+    try { tg.requestWriteAccess(() => submitResult()); } catch(e) { submitResult(); }
+  } else submitResult();
+}
+
+/* ---------- Свои картинки карточек ---------- */
+const cardImg = {};   // code -> загруженный <img> или false
+function preloadCards(){
+  CODES.forEach(code => {
+    if (!TYPES[code].img || code in cardImg) return;
+    const im = new Image();
+    im.onload = () => { cardImg[code] = im; if (state.result && state.result.type === code && !$('cardSlot').querySelector('img')) renderResult(); };
+    im.onerror = () => { cardImg[code] = false; };
+    im.src = CONFIG.CARDS_DIR + TYPES[code].img;
+  });
+}
+preloadCards();
+
+/* ---------- Карточка и результат ---------- */
+function cardHTML(code, noImg){
+  const t = TYPES[code];
+  if (cardImg[code] && !noImg) return `<div class="rcard"><img src="${esc(cardImg[code].src)}" alt="${esc(t.name)}" style="width:100%;height:100%;object-fit:cover;display:block"></div><h2 style="text-align:center;margin:20px 0 0">${esc(t.emoji)} ${esc(t.name)}</h2>`;
+  return `<div class="rcard"><div class="bg" style="background:${t.bg}"></div><div class="glow"></div><div class="glow2"></div>
+    <div class="inner"><div class="kicker">Какое у тебя «хреново»?</div>
+    <div class="emoji">${t.emoji}</div><div class="label">Твой тип</div>
+    <div class="name">${esc(t.name)}</div><div class="image">${esc(t.image)}</div>
+    <div class="foot"><span>Тест · 12 вопросов</span><span>1 из 6 типов</span></div></div></div>`;
+}
+function renderResult(){
+  const t = TYPES[state.result.type];
+  $('cardSlot').innerHTML = cardHTML(state.result.type);
+  $('r-recog').innerHTML = t.recog.map(r => `<li>${esc(r)}</li>`).join('');
+  $('r-trick').textContent = t.trick;
+  $('r-tasklabel').textContent = t.taskLabel;
+  $('r-task').textContent = t.task;
+  $('sendStatus').textContent = ''; $('sendStatus').className = 'status';
+  $('chatBtn').hidden = !(inTG || CONFIG.BOT_USERNAME);
+}
+
+/* ---------- Ленивая загрузка библиотек для картинок и PDF ---------- */
+const LIBS = {
+  html2canvas: "lib/html2canvas.min.js",
+  jspdf: "lib/jspdf.umd.min.js",
+};
+const loaded = {};
+function loadScript(src){ return loaded[src] || (loaded[src] = new Promise((res, rej) => { const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>{delete loaded[src]; rej(new Error('load '+src));}; document.head.appendChild(s); })); }
+
+async function renderNode(html, width, scale){
+  await loadScript(LIBS.html2canvas);
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const holder = $('render'); holder.innerHTML = `<div style="width:${width}px">${html}</div>`;
+  const node = holder.firstElementChild;
+  const canvas = await html2canvas(node, { scale, backgroundColor: null, useCORS: true, logging: false });
+  holder.innerHTML = '';
+  return canvas;
+}
+// Карточка 1080×1350 (как в ТЗ)
+async function getCardJpeg(){
+  if (state.cardJpeg) return state.cardJpeg;
+  const im = cardImg[state.result.type];
+  if (im) {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+    const x = c.getContext('2d'), r = Math.max(1080/im.naturalWidth, 1350/im.naturalHeight);
+    const w = im.naturalWidth*r, h = im.naturalHeight*r;
+    x.drawImage(im, (1080-w)/2, (1350-h)/2, w, h);
+    try { state.cardJpeg = c.toDataURL('image/jpeg', 0.9); return state.cardJpeg; } catch(e) { /* картинка с чужого домена — рисуем свою */ }
+  }
+  const c = await renderNode(cardHTML(state.result.type, true).replace('class="rcard"','class="rcard" style="border-radius:0;box-shadow:none"'), 540, 2);
+  state.cardJpeg = c.toDataURL('image/jpeg', 0.9);
+  return state.cardJpeg;
+}
+
+/* ---------- Отправка результата в таблицу и в чат ---------- */
+async function api(payload){
+  const r = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify(payload) }); // text/plain → без preflight
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'api');
+  return j;
+}
+async function submitResult(){
+  if (!CONFIG.API_URL) { console.warn('CONFIG.API_URL не задан — результат не сохраняется'); return; }
+  if (!inTG) { console.info('Открыто вне Telegram — результат не сохраняется (сервер принимает только подписанные Telegram запросы)'); return; }
+  const st = $('sendStatus');
+  st.textContent = inTG ? 'Отправляю результат в чат с ботом…' : 'Сохраняю результат…';
+  try {
+    let card = null; try { card = await getCardJpeg(); } catch(e) { console.warn(e); }
+    const j = await api({
+      action: 'submit',
+      initData: inTG ? tg.initData : '',
+      answers: state.answers,
+      card: card ? card.split(',')[1] : '',
+      platform: tg ? tg.platform : 'web',
+      ua: navigator.userAgent.slice(0,200),
+    });
+    state.sent = true;
+    st.className = 'status ok';
+    st.textContent = j.sentToChat ? '✓ Результат отправлен в чат с ботом' : '✓ Результат сохранён';
+  } catch(e) {
+    console.error(e); st.className = 'status';
+    st.textContent = 'Не получилось отправить результат. Проверь интернет и нажми «Сохранить в PDF».';
+  }
+}
+
+/* ---------- PDF ---------- */
+function pdfHTML(cardUrl){
+  const t = TYPES[state.result.type];
+  const d = new Date().toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'});
+  const who = tgUser.first_name ? esc(tgUser.first_name) + ' · ' : '';
+  return `<div class="pdfpage">
+    <div class="ph"><b>Какое у тебя «хреново»?</b><span>${who}${d}</span></div>
+    <div class="top"><img src="${cardUrl}">
+      <div class="col">
+        <h4>Твой тип</h4>
+        <div style="font-family:var(--display);font-size:30px;font-weight:700;line-height:1.15;margin:0 0 14px">${esc(t.name)}</div>
+        <p class="blk"><i>${esc(t.image)}</i></p>
+        <h4>Узнаёшь?</h4>
+        <ul>${t.recog.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
+      </div></div>
+    <div style="margin-top:30px"><h4>Фишка</h4><p class="blk">${esc(t.trick)}</p></div>
+    <div class="taskbox"><b>${esc(t.taskLabel)}:</b> ${esc(t.task)}</div>
+    <div class="bridgebox">
+      <p>И да: «всё есть, а мне хреново» — это не неблагодарность, это информация.</p>
+      <p style="margin:0">Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить»${CONFIG.STEPS_URL ? ': ' + esc(CONFIG.STEPS_URL) : '.'}</p>
+    </div>
+    <div class="pf"><span>Авторский тест для самоисследования, не диагноз.</span><span>${CONFIG.BOT_USERNAME ? '@' + esc(CONFIG.BOT_USERNAME) : ''}</span></div>
+  </div>`;
+}
+async function makePdf(){
+  const card = await getCardJpeg();
+  const canvas = await renderNode(pdfHTML(card), 794, 2);
+  await loadScript(LIBS.jspdf);
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+  return pdf;
+}
+function pdfName(){ return `Результат теста — ${TYPES[state.result.type].name}.pdf`; }
+
+$('pdfBtn').onclick = async () => {
+  const btn = $('pdfBtn'), label = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Готовлю PDF…';
+  try {
+    const pdf = await makePdf();
+    if (inTG && CONFIG.API_URL) {
+      // Внутри Telegram скачивание файлов из Mini App работает ненадёжно — бот присылает PDF в чат
+      const b64 = pdf.output('datauristring').split(',')[1];
+      await api({ action: 'pdf', initData: tg.initData, pdf: b64, filename: pdfName() });
+      haptic('ok');
+      toast('PDF отправлен в чат с ботом 📎');
+      $('sendStatus').className = 'status ok'; $('sendStatus').textContent = '✓ PDF лежит в чате с ботом';
+    } else {
+      pdf.save(pdfName());
+    }
+  } catch(e) {
+    console.error(e); toast('Не получилось сделать PDF. Попробуй ещё раз');
+  } finally { btn.disabled = false; btn.innerHTML = label; }
+};
+
+$('chatBtn').onclick = () => {
+  if (inTG) { tg.close(); return; }                     // закрываем Mini App — пользователь сразу в чате с ботом
+  window.open(`https://t.me/${CONFIG.BOT_USERNAME}`, '_blank');
+};
+$('stepsBtn').onclick = () => {
+  if (!CONFIG.STEPS_URL) { toast('Ссылка на «5 шагов» ещё не настроена'); return; }
+  if (inTG) {
+    if (/^https:\/\/t\.me\//.test(CONFIG.STEPS_URL)) tg.openTelegramLink(CONFIG.STEPS_URL); else tg.openLink(CONFIG.STEPS_URL);
+  } else window.open(CONFIG.STEPS_URL, '_blank');
+};
+$('againBtn').onclick = () => startQuiz();
+
+/* Для проверки ключа из консоли: selfTest() */
+window.selfTest = function(){
+  const r = s => s.split('');
+  const sets = [
+    ['А', r('ВВВВВВВВФФФВ'), 'В'], ['Б', r('ГГГГГЧЧЧЧЧБЧ'), 'Ч'], ['В', r('ЗБЗБЗБЗБВФФФ'), 'Ф'],
+    ['Г', r('ВГЧФБЗВГЧФБГ'), 'Г'], ['Д', r('ЧЧЧЧЧЧЧЧЧЧЧФ'), 'Ч'], ['Е', r('ББББББЗЗЗЗЗЗ'), 'З'],
+  ];
+  return sets.map(([n, a, exp]) => { const res = scoreAnswers(a); return `${n}: ${res.type} ${res.type===exp?'✓':'✗ ожидали '+exp}`; }).join('\n');
+};
+</script>
+</body>
+</html>
