@@ -155,21 +155,34 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* Скрытая область для рендера картинок и PDF */
 #render{position:fixed;left:-10000px;top:0;pointer-events:none}
-.pdfpage{width:794px;height:1123px;background:#fff;color:#2B2230;font-family:var(--text);padding:48px 56px;display:flex;flex-direction:column}
-.pdfpage .ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #F0E6DC;padding-bottom:14px;margin-bottom:24px}
-.pdfpage .ph b{font-family:var(--display);font-size:20px}
-.pdfpage .ph span{font-size:14px;color:#7A6F7E}
-.pdfpage .top{display:flex;gap:28px}
-.pdfpage .top img{width:340px;height:425px;border-radius:22px;flex:none}
-.pdfpage .top .col{flex:1}
-.pdfpage h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#7A6F7E}
-.pdfpage .col ul{margin:0 0 18px;padding-left:18px}
-.pdfpage .col li{margin:8px 0;font-size:18px;line-height:1.4}
-.pdfpage .blk{font-size:18.5px;line-height:1.5;margin:0 0 22px}
-.pdfpage .taskbox{background:#FFF7E8;border:1px solid #F6DDAE;border-radius:16px;padding:20px 22px;margin:8px 0 24px;font-size:19px;line-height:1.5}
-.pdfpage .bridgebox{background:#2B2230;color:#fff;border-radius:16px;padding:20px 22px;font-size:17px;line-height:1.5}
-.pdfpage .bridgebox p{margin:0 0 10px}
-.pdfpage .pf{margin-top:auto;font-size:13px;color:#7A6F7E;display:flex;justify-content:space-between}
+/* PDF (A4 = 794×1123 px) в стиле экрана результата */
+.pdfpage{width:794px;height:1123px;background:#F6F5F1;color:#2B2230;font-family:var(--text);padding:44px 56px 0;display:flex;flex-direction:column;overflow:hidden}
+.pdfpage .ph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:30px}
+.pdfpage .ph b{font-family:var(--serif);font-weight:500;font-size:22px}
+.pdfpage .ph b em{font-style:italic}
+.pdfpage .ph span{font-size:11.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.pdfpage .top{display:flex;gap:34px;align-items:flex-start}
+.pdfpage .top img{width:316px;height:395px;object-fit:cover;flex:none;border:1px solid #E2DDD4;box-shadow:0 14px 30px rgba(43,34,48,.18)}
+.pdfpage .top .col{flex:1;padding-top:4px}
+.pdfpage .lbl{font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.pdfpage .tname{font-family:var(--serif);font-weight:500;font-size:40px;line-height:1.05;margin:0 0 16px}
+.pdfpage .timage{font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.28;margin:0;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.pdfpage h2{font-family:var(--serif);font-weight:500;font-size:27px;margin:16px 0 6px}
+.pdfpage ul{margin:0;padding:0;list-style:none}
+.pdfpage li{position:relative;padding-left:32px;margin:8px 0;font-size:15.5px;line-height:1.4}
+.pdfpage li:before{content:"";position:absolute;left:0;top:10px;width:16px;height:2px;background:var(--wine)}
+.pdfpage .trick{margin:40px 0 0;padding:2px 0 2px 26px;border-left:2px solid var(--wine)}
+.pdfpage .trick .lbl{color:var(--wine)}
+.pdfpage .trick p{margin:0;font-size:17px;line-height:1.6}
+.pdfpage .task{margin:32px 0 0;padding:24px 28px 26px;background:#DFE8F1}
+.pdfpage .task .lbl{color:#3E6A93}
+.pdfpage .task p{margin:0;font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.25}
+.pdfpage .dark{margin:auto -56px 0;padding:34px 56px 30px;background:#1C1A1D;color:#fff}
+.pdfpage .dark .dash{display:block;width:40px;height:2px;background:#B3263A;margin-bottom:18px}
+.pdfpage .dark .quote{font-family:var(--serif);font-weight:500;font-size:29px;line-height:1.2;margin:0 0 12px}
+.pdfpage .dark p{margin:0;font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.75)}
+.pdfpage .dark .steps{margin-top:8px;color:#fff;word-break:break-all}
+.pdfpage .pf{display:flex;justify-content:space-between;margin-top:22px;font-size:12px;color:rgba(255,255,255,.4)}
 </style>
 </head>
 <body>
@@ -500,7 +513,7 @@ function renderResult(){
   $('r-recog').innerHTML = t.recog.map(r => `<li>${esc(r)}</li>`).join('');
   $('r-trick').textContent = t.trick;
   $('r-tasklabel').textContent = t.taskLabel;
-  $('r-task').textContent = t.task.replace(/([?!])»\.$/, '$1»');   // «…?». → «…?»
+  $('r-task').textContent = taskText(t);
   $('sendStatus').textContent = ''; $('sendStatus').className = 'status';
 }
 
@@ -599,27 +612,33 @@ async function submitResult(resend){
 }
 
 /* ---------- PDF ---------- */
+// Текст задания без лишней точки после «…?»
+function taskText(t){ return t.task.replace(/([?!])»\.$/, '$1»'); }
+
+// Страница PDF в стиле экрана результата (рендерится в картинку и кладётся в A4)
 function pdfHTML(cardUrl){
   const t = TYPES[state.result.type];
   const d = new Date().toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'});
   const who = tgUser.first_name ? esc(tgUser.first_name) + ' · ' : '';
   return `<div class="pdfpage">
-    <div class="ph"><b>Какое у тебя «хреново»?</b><span>${who}${d}</span></div>
+    <div class="ph"><b>Какое у тебя <em>«хреново»</em>?</b><span>${who}${esc(d)}</span></div>
     <div class="top"><img src="${cardUrl}">
       <div class="col">
-        <h4>Твой тип</h4>
-        <div style="font-family:var(--display);font-size:30px;font-weight:700;line-height:1.15;margin:0 0 14px">${esc(t.name)}</div>
-        <p class="blk"><i>${esc(t.image)}</i></p>
-        <h4>Узнаёшь?</h4>
+        <div class="lbl">Твой тип</div>
+        <div class="tname">${esc(t.name)}</div>
+        <p class="timage">${esc(t.image)}</p>
+        <h2>Узнаёшь?</h2>
         <ul>${t.recog.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
       </div></div>
-    <div style="margin-top:30px"><h4>Фишка</h4><p class="blk">${esc(t.trick)}</p></div>
-    <div class="taskbox"><b>${esc(t.taskLabel)}:</b> ${esc(t.task)}</div>
-    <div class="bridgebox">
-      <p>И да: «всё есть, а мне хреново» — это не неблагодарность, это информация.</p>
-      <p style="margin:0">Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить»${CONFIG.STEPS_URL ? ': ' + esc(CONFIG.STEPS_URL) : '.'}</p>
+    <div class="trick"><div class="lbl">Фишка</div><p>${esc(t.trick)}</p></div>
+    <div class="task"><div class="lbl">${esc(t.taskLabel)}</div><p>${esc(taskText(t))}</p></div>
+    <div class="dark">
+      <i class="dash"></i>
+      <p class="quote">«Всё есть, а мне хреново» — это не неблагодарность. Это информация.</p>
+      <p>Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить».</p>
+      ${CONFIG.STEPS_URL ? `<p class="steps">Забрать 5 шагов: ${esc(CONFIG.STEPS_URL)}</p>` : ''}
+      <div class="pf"><span>Авторский тест для самоисследования, не диагноз</span><span>${CONFIG.BOT_USERNAME ? '@' + esc(CONFIG.BOT_USERNAME) : ''}</span></div>
     </div>
-    <div class="pf"><span>Авторский тест для самоисследования, не диагноз.</span><span>${CONFIG.BOT_USERNAME ? '@' + esc(CONFIG.BOT_USERNAME) : ''}</span></div>
   </div>`;
 }
 async function makePdf(){
@@ -656,8 +675,9 @@ $('pdfBtn').onclick = async () => {
 // а открывшего ссылку она переносит в тест в боте. Если сайт открыт не по https (локально) — ссылка прямо на бота.
 $('shareBtn').onclick = async () => {
   const base = siteUrl().replace(/[^/]*$/, '');
-  const url = location.protocol === 'https:' ? base + 'share.html'
-    : CONFIG.BOT_USERNAME ? `https://t.me/${CONFIG.BOT_USERNAME}?startapp=share` : siteUrl();
+  // Метка app_share попадёт в колонку «Источник» у тех, кто пришёл по этой кнопке
+  const url = location.protocol === 'https:' ? base + 'share.html?src=app_share'
+    : CONFIG.BOT_USERNAME ? `https://t.me/${CONFIG.BOT_USERNAME}?startapp=app_share` : siteUrl();
   const text = 'Всё есть, а радости нет? 5 минут, чтобы понять, какое у тебя «хреново»';
   const tgShare = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
   if (inTG) { tg.openTelegramLink(tgShare); return; }

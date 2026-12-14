@@ -177,7 +177,8 @@ function sendResultToChat_(user, code, site, seconds, cardB64) {
   if (site) kb.push([{ text: 'Открыть результат', web_app: { url: site + '?r=' + LATIN[code] } }]);
   const bot = botUsername_();
   // Делимся страницей share.html: у неё в превью картинка с карточками; без сайта — прямой ссылкой на бота
-  const shareUrl = site ? site + 'share.html' : 'https://t.me/' + bot + '?startapp=share';
+  // Метка bot_share попадёт в колонку «Источник» у тех, кто пришёл по этой кнопке
+  const shareUrl = site ? site + 'share.html?src=bot_share' : 'https://t.me/' + bot + '?startapp=bot_share';
   if (bot || site) kb.push([{ text: 'Поделиться тестом', url: 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) +
     '&text=' + encodeURIComponent('Всё есть, а радости нет? 5 минут, чтобы понять, какое у тебя «хреново»') }]);
   tgApi_('sendMessage', { chat_id: chat, parse_mode: 'HTML',
@@ -242,29 +243,42 @@ function cardImage_(code, site, cardB64) {
 function buildPdf_(code, site, firstName, cardB64) {
   const t = TYPES[code];
   const img = cardImage_(code, site, cardB64);
-  const imgTag = img ? `<img src="data:${img.getContentType()};base64,${Utilities.base64Encode(img.getBytes())}" width="260">` : '';
+  const imgTag = img ? `<img src="data:${img.getContentType()};base64,${Utilities.base64Encode(img.getBytes())}" width="262" style="border:1px solid #E2DDD4">` : '';
   const date = Utilities.formatDate(new Date(), 'Europe/Moscow', 'dd.MM.yyyy');
-  const html = `<html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;color:#2B2230;font-size:12pt;line-height:1.45">
-    <table width="100%" style="border-bottom:2px solid #F0E6DC;margin-bottom:16px"><tr>
-      <td><b style="font-size:15pt">Какое у тебя «хреново»?</b></td>
-      <td align="right" style="color:#7A6F7E;font-size:10pt">${firstName ? esc_(firstName) + ' · ' : ''}${date}</td></tr></table>
+  // Стиль экрана результата. Конвертер Google понимает только простую вёрстку: таблицы, цвета, рамки — без flex и веб-шрифтов
+  const SERIF = "font-family:Georgia,'Times New Roman',serif;font-weight:normal";
+  const LBL = 'font-size:7.5pt;font-weight:bold;letter-spacing:2px;text-transform:uppercase';
+  const task = String(cap_(t.task)).replace(/([?!])»\.$/, '$1»');
+  const html = `<html><head><meta charset="utf-8"><style>@page{margin:14mm 14mm}</style></head>
+    <body style="font-family:Arial,sans-serif;color:#2B2230;font-size:11.5pt;line-height:1.45;background:#F6F5F1">
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px"><tr>
+      <td style="${SERIF};font-size:14pt">Какое у тебя <i>«хреново»</i>?</td>
+      <td align="right" style="${LBL};color:#7A6F7E">${firstName ? esc_(firstName) + ' · ' : ''}${date}</td></tr></table>
     <table width="100%" cellpadding="0" cellspacing="0"><tr>
-      ${imgTag ? `<td width="280" valign="top">${imgTag}</td>` : ''}
+      ${imgTag ? `<td width="286" valign="top">${imgTag}</td>` : ''}
       <td valign="top">
-        <div style="color:#7A6F7E;font-size:9pt;text-transform:uppercase;letter-spacing:1px">Твой тип</div>
-        <div style="font-size:22pt;font-weight:bold;margin:4px 0 10px">${esc_(t.emoji)} ${esc_(t.name)}</div>
-        <p><i>${esc_(t.image)}</i></p>
-        <div style="color:#7A6F7E;font-size:9pt;text-transform:uppercase;letter-spacing:1px;margin-top:12px">Узнаёшь?</div>
-        <ul>${t.recog.map(r => `<li>${esc_(r)}</li>`).join('')}</ul>
+        <div style="${LBL};color:#7A6F7E;margin-bottom:4px">Твой тип</div>
+        <div style="${SERIF};font-size:27pt;line-height:1.1;margin:0 0 12px">${esc_(t.name)}</div>
+        <div style="${SERIF};font-style:italic;font-size:14.5pt;line-height:1.35;padding-bottom:12px;border-bottom:1px solid #E2DDD4">${esc_(t.image)}</div>
+        <div style="${SERIF};font-size:18pt;margin:14px 0 6px">Узнаёшь?</div>
+        <table cellpadding="0" cellspacing="0">${t.recog.map(r =>
+          `<tr><td valign="top" width="26" style="color:#7A1F2B;font-weight:bold;padding:3px 0">—</td><td style="padding:3px 0">${esc_(r)}</td></tr>`).join('')}</table>
       </td></tr></table>
-    <div style="color:#7A6F7E;font-size:9pt;text-transform:uppercase;letter-spacing:1px;margin-top:18px">Фишка</div>
-    <p>${esc_(cap_(t.trick))}</p>
-    <div style="background:#FFF7E8;border:1px solid #F6DDAE;padding:12px 14px;margin:14px 0"><b>${esc_(t.taskLabel)}:</b> ${esc_(t.task)}</div>
-    <div style="background:#2B2230;color:#ffffff;padding:12px 14px">
-      <p style="margin:0 0 6px">И да: «всё есть, а мне хреново» — это не неблагодарность, это информация.</p>
-      <p style="margin:0">Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить»${CONFIG.STEPS_URL ? ': ' + esc_(CONFIG.STEPS_URL) : '.'}</p>
-    </div>
-    <p style="color:#7A6F7E;font-size:9pt;margin-top:18px">Авторский тест для самоисследования, не диагноз.</p>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:30px"><tr>
+      <td style="border-left:2px solid #7A1F2B;padding:2px 0 2px 16px">
+        <div style="${LBL};color:#7A1F2B;margin-bottom:5px">Фишка</div>
+        <div style="font-size:12.5pt;line-height:1.55">${esc_(cap_(t.trick))}</div></td></tr></table>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr>
+      <td style="background:#DFE8F1;padding:18px 22px 20px">
+        <div style="${LBL};color:#3E6A93;margin-bottom:6px">${esc_(t.taskLabel)}</div>
+        <div style="${SERIF};font-size:17pt;line-height:1.3">${esc_(task)}</div></td></tr></table>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:30px"><tr>
+      <td style="background:#1C1A1D;color:#ffffff;padding:26px 26px 22px">
+        <div style="width:30px;border-top:2px solid #B3263A;margin-bottom:12px;font-size:1px">&nbsp;</div>
+        <div style="${SERIF};font-size:19pt;line-height:1.25;color:#ffffff;margin-bottom:10px">«Всё есть, а мне хреново» — это не неблагодарность. Это информация.</div>
+        <div style="font-size:11pt;color:#C9C5C8">Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить».</div>
+        ${CONFIG.STEPS_URL ? `<div style="font-size:10pt;color:#ffffff;margin-top:6px">Забрать 5 шагов: ${esc_(CONFIG.STEPS_URL)}</div>` : ''}
+        <div style="font-size:8pt;color:#8E898D;margin-top:14px">Авторский тест для самоисследования, не диагноз</div></td></tr></table>
     </body></html>`;
   return Utilities.newBlob(html, 'text/html', 'result.html').getAs('application/pdf').setName('Результат теста — ' + t.name + '.pdf');
 }
