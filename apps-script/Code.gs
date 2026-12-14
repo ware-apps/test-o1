@@ -176,8 +176,10 @@ function sendResultToChat_(user, code, site, seconds, cardB64) {
   if (CONFIG.STEPS_URL) kb.push([{ text: '🎁 Получить 5 шагов', url: CONFIG.STEPS_URL }]);
   if (site) kb.push([{ text: 'Открыть результат', web_app: { url: site + '?r=' + LATIN[code] } }]);
   const bot = botUsername_();
-  if (bot) kb.push([{ text: 'Поделиться тестом', url: 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/' + bot + '?startapp=share') +
-    '&text=' + encodeURIComponent('Всё есть, а радости нет? 3 минуты, чтобы понять, какое у тебя «хреново»') }]);
+  // Делимся страницей share.html: у неё в превью картинка с карточками; без сайта — прямой ссылкой на бота
+  const shareUrl = site ? site + 'share.html' : 'https://t.me/' + bot + '?startapp=share';
+  if (bot || site) kb.push([{ text: 'Поделиться тестом', url: 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) +
+    '&text=' + encodeURIComponent('Всё есть, а радости нет? 5 минут, чтобы понять, какое у тебя «хреново»') }]);
   tgApi_('sendMessage', { chat_id: chat, parse_mode: 'HTML',
     text: 'Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага в PDF, забирай 👇\n\nСохрани карточку и поделись в сторис — пусть подруги тоже узнают своё «хреново» ⤵️',
     reply_markup: kb.length ? JSON.stringify({ inline_keyboard: kb }) : '' });

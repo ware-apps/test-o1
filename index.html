@@ -187,7 +187,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <p class="lead">Когда всё есть, а радости нет. 12 вопросов — и ты узнаешь, какое «хреново» именно у тебя.</p>
     <div class="stats">
       <div><b>12</b><span>вопросов</span></div>
-      <div><b>3</b><span>минуты</span></div>
+      <div><b>5</b><span>минут</span></div>
       <div><b>6</b><span>типов</span></div>
     </div>
     <button class="btn wine" id="startBtn">Начать тест <span aria-hidden="true">→</span></button>
@@ -652,10 +652,13 @@ $('pdfBtn').onclick = async () => {
   } finally { btn.disabled = false; btn.innerHTML = label; }
 };
 
-// «Поделиться с подругой»: ссылка на тест в боте (или на сайт, если бот не задан)
+// «Поделиться с подругой»: ссылка на share.html — у неё в превью картинка с веером карточек (cards/share.jpg),
+// а открывшего ссылку она переносит в тест в боте. Если сайт открыт не по https (локально) — ссылка прямо на бота.
 $('shareBtn').onclick = async () => {
-  const url = CONFIG.BOT_USERNAME ? `https://t.me/${CONFIG.BOT_USERNAME}?startapp=share` : siteUrl();
-  const text = 'Всё есть, а радости нет? 3 минуты, чтобы понять, какое у тебя «хреново»';
+  const base = siteUrl().replace(/[^/]*$/, '');
+  const url = location.protocol === 'https:' ? base + 'share.html'
+    : CONFIG.BOT_USERNAME ? `https://t.me/${CONFIG.BOT_USERNAME}?startapp=share` : siteUrl();
+  const text = 'Всё есть, а радости нет? 5 минут, чтобы понять, какое у тебя «хреново»';
   const tgShare = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
   if (inTG) { tg.openTelegramLink(tgShare); return; }
   if (navigator.share) { try { await navigator.share({ title: 'Какое у тебя «хреново»?', text, url }); } catch(e) {} return; }
