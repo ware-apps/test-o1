@@ -9,7 +9,7 @@
  *
  * Что делает:
  *  1. Принимает результат теста из Mini App, проверяет подпись Telegram (initData).
- *  2. Сам пересчитывает баллы по ключу и записывает строку в лист «Участники».
+ *  2. Сам пересчитывает баллы по ключу и записывает строку в лист из CONFIG.SHEET_NAME («Участники Test-O1»).
  *  3. Присылает пользователю в чат с ботом карточку-картинку и расшифровку с кнопкой «Получить 5 шагов».
  *  4. По кнопке «Сохранить в PDF» присылает PDF-файл в чат.
  *  5. (Необязательно) через 2 дня отправляет напоминание с приглашением на встречу.
@@ -19,7 +19,7 @@
 
 const CONFIG = {
   BOT_TOKEN: '',            // токен бота от @BotFather, например '1234567890:AA...'
-  SHEET_NAME: 'Участники',
+  SHEET_NAME: 'Участники Test-O1', // лист, куда пишутся результаты (создастся сам, если его нет)
   STEPS_URL: '',            // ссылка на PDF «5 шагов» (кнопка под результатом в чате)
   MEETING_URL: '',          // ссылка на запись на встречу «С чего начать?» (для напоминания через 2 дня)
   REMINDER_AFTER_HOURS: 48, // через сколько часов слать напоминание (если MEETING_URL заполнен)
@@ -308,12 +308,7 @@ function sendReminders() {
 /* ======================= Установка ======================= */
 // Запустите один раз вручную: создаст лист с заголовками и триггер напоминаний.
 function setup() {
-  const sh = sheet_();
-  if (sh.getLastRow() === 0) {
-    sh.appendRow(HEADERS);
-    sh.setFrozenRows(1);
-    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#FBE3E3');
-  }
+  sheet_();   // создаст лист с заголовками, если его нет или он пустой
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sendReminders').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('sendReminders').timeBased().everyHours(1).create();
   if (CONFIG.BOT_TOKEN) console.log(JSON.stringify(tgApi_('getMe', {})));
@@ -348,7 +343,13 @@ function tgApi_(method, payload) {
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  return ss.getSheetByName(CONFIG.SHEET_NAME) || ss.insertSheet(CONFIG.SHEET_NAME);
+  const sh = ss.getSheetByName(CONFIG.SHEET_NAME) || ss.insertSheet(CONFIG.SHEET_NAME);
+  if (sh.getLastRow() === 0) {   // новый или пустой лист — сразу ставим заголовки
+    sh.appendRow(HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#FBE3E3');
+  }
+  return sh;
 }
 
 function json_(o) {

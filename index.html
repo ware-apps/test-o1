@@ -13,6 +13,7 @@
    Все настройки — в объекте CONFIG в начале <script> ниже. */
 :root{
   --bg:#F6F5F1; --ink:#2B2230; --muted:#7A6F7E; --line:#E2DDD4; --wine:#7A1F2B;
+  --H:var(--tg-viewport-stable-height, 100vh);   /* высота окна: в Telegram её отдаёт сам Telegram */
   --serif:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --accent:#E8634A; --accent-ink:#fff; --card:#fff;
   --radius:20px;
@@ -24,7 +25,7 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--text);font-size:16px;line-height:1.45}
 body{min-height:100vh;min-height:var(--tg-viewport-stable-height,100vh)}
 button{font:inherit;color:inherit;cursor:pointer}
-.wrap{max-width:520px;margin:0 auto;padding:20px 18px calc(28px + env(safe-area-inset-bottom))}
+.wrap{max-width:520px;margin:0 auto;padding:clamp(10px, calc(var(--H) * .025), 20px) clamp(14px, 4.6vw, 22px) calc(clamp(16px, calc(var(--H) * .035), 28px) + env(safe-area-inset-bottom))}
 .screen{display:none;animation:fade .35s ease}
 .screen.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -46,14 +47,14 @@ button{font:inherit;color:inherit;cursor:pointer}
   min-height:calc(var(--tg-viewport-stable-height,100vh) - 48px - env(safe-area-inset-bottom))}
 .brandbar{display:flex;justify-content:space-between;font-size:11px;font-weight:600;letter-spacing:.18em;
   text-transform:uppercase;color:var(--muted);margin:2px 2px 16px}
-.fan{position:relative;aspect-ratio:100/64;margin:0 0 22px}
+.fan{position:relative;aspect-ratio:100/64;width:min(100%, calc(var(--H) * .5 - 30px));margin:0 auto clamp(14px, calc(var(--H) * .03), 22px)}
 .fan img{position:absolute;aspect-ratio:4/5;object-fit:cover;border-radius:4px;background:#ECEAE4;
   box-shadow:0 14px 30px rgba(43,34,48,.22)}
 .fan .main{width:44%;left:28%;top:0;z-index:2;box-shadow:0 18px 38px rgba(43,34,48,.3)}
 .fan .side{width:37%;top:13%;filter:saturate(.9) brightness(.96)}
 .fan .l{left:1%;transform:rotate(-7deg)}
 .fan .r{right:1%;transform:rotate(7deg)}
-.title{font-family:var(--serif);font-weight:500;font-size:42px;line-height:1.04;letter-spacing:-.01em;margin:0 0 14px}
+.title{font-family:var(--serif);font-weight:500;font-size:clamp(32px, min(11vw, calc(var(--H) * .055)), 46px);line-height:1.04;letter-spacing:-.01em;margin:0 0 14px}
 .title em{font-style:italic;color:var(--wine)}
 .lead{margin:0;font-size:15.5px;line-height:1.5;color:#4A4248}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);
@@ -65,25 +66,37 @@ button{font:inherit;color:inherit;cursor:pointer}
 #s-intro .btn{margin-top:auto}
 .btn.wine{background:var(--wine);border-radius:6px;font-weight:600;font-size:16px;box-shadow:0 8px 20px rgba(122,31,43,.22)}
 .fineprint{font-size:12px;color:var(--muted);text-align:center;margin:14px 0 0}
+/* Невысокие экраны: ужимаем стартовый экран, чтобы кнопка «Начать тест» была видна сразу */
+@media (max-height:680px){
+  .brandbar{margin-bottom:10px}
+  .lead{font-size:14.5px;line-height:1.45}
+  .stats{margin:16px 0 18px}
+  .stats div{padding:9px 10px 8px}
+  .stats b{font-size:24px}
+  .fineprint{margin-top:10px}
+}
 
 /* ---------- Вопросы ---------- */
-.topbar{display:flex;align-items:center;gap:16px;margin:6px 0 40px;min-height:42px}
-.back{flex:none;width:42px;height:42px;border-radius:50%;background:transparent;border:1px solid #D9D4CC;
+/* Размеры на экране вопроса зависят от ширины и высоты экрана (--H — высота окна Mini App), чтобы все 6 ответов помещались без прокрутки */
+.topbar{display:flex;align-items:center;gap:clamp(12px, 4vw, 16px);margin:clamp(0px, calc(var(--H) * .008), 6px) 0 calc(clamp(14px, calc(var(--H) * .045), 40px) * var(--k));min-height:36px}
+#s-quiz{--k:1}   /* --k уменьшает шрифты и отступы, если вопрос не помещается на экран (см. fitQuestion) */
+.back{flex:none;width:clamp(36px, calc(var(--H) * .05), 42px);height:clamp(36px, calc(var(--H) * .05), 42px);border-radius:50%;background:transparent;border:1px solid #D9D4CC;
   display:grid;place-items:center;color:var(--ink);padding:0}
 .back svg{width:14px;height:14px}
 .progress{flex:1;height:2px;background:#E4E0DA;overflow:hidden}
 .progress i{display:block;height:100%;width:0;background:var(--wine);transition:width .35s ease}
-.counter{flex:none;font-family:var(--serif);font-size:19px;color:var(--ink);text-align:right;white-space:nowrap}
+.counter{flex:none;font-family:var(--serif);font-size:clamp(17px, calc(var(--H) * .023), 20px);color:var(--ink);text-align:right;white-space:nowrap}
 .counter i{font-style:normal;color:#A39CA2;margin-left:2px}
-.qlabel{font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.qlabel{font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 calc(clamp(6px, calc(var(--H) * .014), 12px) * var(--k))}
 .qbadge{color:var(--wine)}
-.qtext{font-family:var(--serif);font-weight:500;font-size:31px;line-height:1.12;margin:0 0 26px}
-.options{display:flex;flex-direction:column;gap:8px}
-.opt{display:flex;gap:16px;align-items:flex-start;text-align:left;width:100%;background:#FAF9F7;border:1px solid #E2DDD4;
-  border-radius:3px;padding:18px 16px 18px 14px;font-size:16px;line-height:1.38;color:var(--ink);
+.qtext{font-family:var(--serif);font-weight:500;font-size:calc(clamp(21px, min(8vw, calc(var(--H) * .04)), 34px) * var(--k));line-height:1.12;margin:0 0 calc(clamp(12px, calc(var(--H) * .03), 28px) * var(--k))}
+.options{display:flex;flex-direction:column;gap:calc(clamp(5px, calc(var(--H) * .009), 10px) * var(--k))}
+.opt{display:flex;gap:clamp(10px, 3.6vw, 16px);align-items:flex-start;text-align:left;width:100%;background:#FAF9F7;border:1px solid #E2DDD4;
+  border-radius:3px;padding:calc(clamp(9px, calc(var(--H) * .019), 20px) * var(--k)) 14px calc(clamp(9px, calc(var(--H) * .019), 20px) * var(--k)) 12px;
+  font-size:calc(clamp(14px, min(4.2vw, calc(var(--H) * .021)), 17.5px) * max(var(--k), .9));line-height:calc(1.36 * max(var(--k), .94));color:var(--ink);
   transition:border-color .15s, background .15s, transform .1s}
 .opt:active{transform:scale(.99)}
-.opt .n{flex:none;width:22px;text-align:center;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.05;color:#A39CA2}
+.opt .n{flex:none;width:22px;text-align:center;font-family:var(--serif);font-style:italic;font-size:clamp(17px, calc(var(--H) * .025), 22px);line-height:1.05;color:#A39CA2}
 .opt.sel{border-color:var(--wine);background:#F2E6E8}
 .opt.sel .n{color:var(--wine)}
 
@@ -401,7 +414,7 @@ document.querySelectorAll('#fan img').forEach(im => {
 function startQuiz(){
   state.i = 0; state.answers = []; state.result = null; state.cardJpeg = null; state.sent = false; state.started = Date.now();
   state.order = QUESTIONS.map(() => shuffle(CODES));   // порядок вариантов перемешан
-  renderQuestion(); show('s-quiz');
+  show('s-quiz'); renderQuestion();   // сначала показываем экран, чтобы fitQuestion мог измерить высоту
 }
 function renderQuestion(){
   const q = QUESTIONS[state.i], n = state.i + 1;
@@ -421,7 +434,21 @@ function renderQuestion(){
     box.appendChild(b);
   });
   const qb = $('qbox'); qb.style.animation='none'; void qb.offsetWidth; qb.style.animation='fade .3s ease';
+  fitQuestion();
 }
+// Подгоняем вопрос под экран: если все ответы не помещаются, по шагу уменьшаем шрифты и отступы (не меньше 78%)
+function fitQuestion(){
+  const box = $('s-quiz');
+  if (!box.classList.contains('active')) return;   // экран скрыт — мерить нечего
+  const H = (tg && tg.viewportStableHeight) || window.innerHeight;
+  const pad = parseFloat(getComputedStyle(document.querySelector('.wrap')).paddingBottom) || 0;
+  const bottom = () => { const o = $('options').lastElementChild; return o ? o.getBoundingClientRect().bottom + window.scrollY + pad : 0; };
+  let k = 1; box.style.setProperty('--k', k);
+  while (bottom() > H && k > 0.78) { k = Math.round((k - 0.04) * 100) / 100; box.style.setProperty('--k', k); }
+}
+window.addEventListener('resize', () => { if ($('s-quiz').classList.contains('active')) fitQuestion(); });
+if (tg && tg.onEvent) tg.onEvent('viewportChanged', e => { if (e && e.isStateStable && $('s-quiz').classList.contains('active')) fitQuestion(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if ($('s-quiz').classList.contains('active')) fitQuestion(); });
 let busy = false;
 function choose(code, el){
   if (busy) return; busy = true; haptic();
