@@ -40,11 +40,16 @@ const TYPES = {
     image: 'Ты забралась на вершину, огляделась, а там туман и ветер. Где обещанный вид?',
     recog: ['Повысили, порадовалась до пятницы', 'Поздравляют, а ты: «Ну да, ну да»', 'Новая цель нужна как таблетка от пустоты'],
     trick: 'от цели ты ждала не результата, а чувства «ну вот, теперь я молодец». А чувство в комплект не входило. Ты не сломалась, просто старый моторчик «достичь» отработал своё.',
+    // Необязательные поля (как в index.html): выделенная фраза, метки и плитки «Твоя сила» / «Не поможет» — для PDF
+    hl: ['Ты не сломалась, просто старый моторчик «достичь» отработал своё.'],
+    tags: ['Цель достигнута', 'Радости нет', 'Ищешь новую цель'],
+    plus: 'Умеешь ставить цели и доводить до конца. Это никуда не делось.',
+    minus: 'Ещё одна вершина повыше. Пустоту ей не заполнить.',
     taskLabel: 'Задание на январь', task: 'спроси себя не «куда дальше?», а «что я хотела почувствовать?».' },
   'Г': { img: 'geroinya.jpg', name: 'Героиня чужого сценария', emoji: '🎭',
     image: 'Ты отлично играешь свою роль. Аплодисменты, цветы… Только сценарий писала не ты.',
     recog: ['«Как у всех: работа, семья, всё по плану»', 'Чего ждут другие, знаешь сразу. Чего хочешь ты, надо подумать. Долго', 'Иногда проскакивает: «Хорошо… но не моё»'],
-    trick: 'силой тебе этот сценарий никто не навязывал. Ты сама его взяла, потому что так было безопаснее и так тебя любили. Бунтовать не нужно, нужно расслышать свой голос среди чужих.',
+    trick: 'когда-то подстроиться под чужие ожидания было лучшим решением: так тебя любили и хвалили. Ты не ошиблась, ты выросла. Теперь пора расслышать свой голос среди чужих.',
     taskLabel: 'Задание', task: 'неделю лови каждое «надо» и спрашивай: «А это чей голос?»' },
   'Ч': { img: 'chemodan.jpg', name: 'Собранный чемодан', emoji: '🧳',
     image: 'Чемодан собран давно, билет есть. А ты всё сидишь на нём в прихожей.',
@@ -176,11 +181,11 @@ function sendResultToChat_(user, code, site, seconds, cardB64) {
   if (CONFIG.STEPS_URL) kb.push([{ text: '🎁 Получить 5 шагов', url: CONFIG.STEPS_URL }]);
   if (site) kb.push([{ text: 'Открыть результат', web_app: { url: site + '?r=' + LATIN[code] } }]);
   const bot = botUsername_();
-  // Делимся страницей share.html: у неё в превью картинка с карточками; без сайта — прямой ссылкой на бота
+  // Делимся страницей share/<тип>.html: у неё в превью карточка этого типа; без сайта — прямой ссылкой на бота
   // Метка bot_share попадёт в колонку «Источник» у тех, кто пришёл по этой кнопке
-  const shareUrl = site ? site + 'share.html?src=bot_share' : 'https://t.me/' + bot + '?startapp=bot_share';
-  if (bot || site) kb.push([{ text: 'Поделиться тестом', url: 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) +
-    '&text=' + encodeURIComponent('Всё есть, а радости нет? 5 минут, чтобы понять, какое у тебя «хреново»') }]);
+  const shareUrl = site ? site + 'share/' + t.img.replace(/\.\w+$/, '') + '.html?src=bot_share' : 'https://t.me/' + bot + '?startapp=bot_share';
+  if (bot || site) kb.push([{ text: 'Поделиться с подругой', url: 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) +
+    '&text=' + encodeURIComponent(shareText_(t)) }]);
   tgApi_('sendMessage', { chat_id: chat, parse_mode: 'HTML',
     text: 'Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага в PDF, забирай 👇\n\nСохрани карточку и поделись в сторис — пусть подруги тоже узнают своё «хреново» ⤵️',
     reply_markup: kb.length ? JSON.stringify({ inline_keyboard: kb }) : '' });
@@ -219,6 +224,10 @@ function resultDetails_(code) {
     '<i>Авторский тест для самоисследования, не диагноз.</i>',
   ].join('\n');
 }
+// Сообщение для подруги (такое же, как в index.html → shareText)
+function shareText_(t) {
+  return 'Прошла тест «Какое у тебя „хреново“?». Я — ' + t.name + ' ' + t.emoji + '\nПопало прямо в точку. А у тебя какое?';
+}
 function durationText_(sec) {
   if (sec < 60) return 'меньше чем за минуту';
   const m = Math.round(sec / 60), d = m % 10, dd = m % 100;
@@ -243,42 +252,54 @@ function cardImage_(code, site, cardB64) {
 function buildPdf_(code, site, cardB64) {
   const t = TYPES[code];
   const img = cardImage_(code, site, cardB64);
-  const imgTag = img ? `<img src="data:${img.getContentType()};base64,${Utilities.base64Encode(img.getBytes())}" width="262" style="border:1px solid #E2DDD4">` : '';
+  const imgTag = img ? `<img src="data:${img.getContentType()};base64,${Utilities.base64Encode(img.getBytes())}" width="262" style="border:1px solid #e3dfe0">` : '';
   const date = Utilities.formatDate(new Date(), 'Europe/Moscow', 'dd.MM.yyyy');
   // Стиль экрана результата. Конвертер Google понимает только простую вёрстку: таблицы, цвета, рамки — без flex и веб-шрифтов
   const SERIF = "font-family:Georgia,'Times New Roman',serif;font-weight:normal";
   const LBL = 'font-size:7.5pt;font-weight:bold;letter-spacing:2px;text-transform:uppercase';
   const task = String(cap_(t.task)).replace(/([?!])»\.$/, '$1»');
+  // Главная фраза — в плашке (фон #efdfe2, текст бордо)
+  let trick = esc_(cap_(t.trick));
+  (t.hl || []).forEach(p => { const e = esc_(p); if (p && trick.indexOf(e) >= 0) trick = trick.replace(e, `<span style="background:#efdfe2;color:#6e1f2e;font-weight:bold">${e}</span>`); });
+  const tags = (t.tags || []).map((s, i, a) => i === a.length - 1
+    ? `<span style="background:#6e1f2e;color:#ffffff;border:1px solid #6e1f2e;padding:2px 8px;font-size:9pt">${esc_(s)}</span>`
+    : `<span style="background:#fbfaf8;border:1px solid #e3dfe0;padding:2px 8px;font-size:9pt">${esc_(s)}</span>`).join(' ');
   const html = `<html><head><meta charset="utf-8"><style>@page{margin:14mm 14mm}</style></head>
-    <body style="font-family:Arial,sans-serif;color:#2B2230;font-size:11.5pt;line-height:1.45;background:#F6F5F1">
+    <body style="font-family:Arial,sans-serif;color:#1c1a1d;font-size:11pt;line-height:1.45;background:#f7f5f2">
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px"><tr>
       <td style="${SERIF};font-size:14pt">Какое у тебя <i>«хреново»</i>?</td>
-      <td align="right" style="${LBL};color:#7A6F7E;white-space:nowrap">${date}</td></tr></table>
+      <td align="right" style="${LBL};color:#615c63;white-space:nowrap">${date}</td></tr></table>
     <table width="100%" cellpadding="0" cellspacing="0"><tr>
       ${imgTag ? `<td width="286" valign="top">${imgTag}</td>` : ''}
       <td valign="top">
-        <div style="${LBL};color:#7A6F7E;margin-bottom:4px">Твой тип</div>
-        <div style="${SERIF};font-size:27pt;line-height:1.1;margin:0 0 12px">${esc_(t.name)}</div>
-        <div style="${SERIF};font-style:italic;font-size:14.5pt;line-height:1.35;padding-bottom:12px;border-bottom:1px solid #E2DDD4">${esc_(t.image)}</div>
-        <div style="${SERIF};font-size:18pt;margin:14px 0 6px">Узнаёшь?</div>
+        <div style="${LBL};color:#615c63;margin-bottom:4px">Твой тип</div>
+        <div style="${SERIF};font-size:26pt;line-height:1.1;margin:0 0 10px">${esc_(t.name)}</div>
+        ${tags ? `<div style="margin:0 0 10px;line-height:2">${tags}</div>` : ''}
+        <div style="${SERIF};font-size:14.5pt;line-height:1.3;padding-bottom:12px;border-bottom:1px solid #e3dfe0">${esc_(t.image)}</div>
+        <div style="${LBL};color:#615c63;margin:14px 0 4px">Узнаёшь?</div>
         <table cellpadding="0" cellspacing="0">${t.recog.map(r =>
-          `<tr><td valign="top" width="26" style="color:#7A1F2B;font-weight:bold;padding:3px 0">—</td><td style="padding:3px 0">${esc_(r)}</td></tr>`).join('')}</table>
+          `<tr><td valign="top" width="22" style="color:#c8102e;font-weight:bold;padding:3px 0">—</td><td style="padding:3px 0">${esc_(r)}</td></tr>`).join('')}</table>
       </td></tr></table>
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:30px"><tr>
-      <td style="border-left:2px solid #7A1F2B;padding:2px 0 2px 16px">
-        <div style="${LBL};color:#7A1F2B;margin-bottom:5px">Фишка</div>
-        <div style="font-size:12.5pt;line-height:1.55">${esc_(cap_(t.trick))}</div></td></tr></table>
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr>
-      <td style="background:#DFE8F1;padding:18px 22px 20px">
-        <div style="${LBL};color:#3E6A93;margin-bottom:6px">${esc_(t.taskLabel)}</div>
-        <div style="${SERIF};font-size:17pt;line-height:1.3">${esc_(task)}</div></td></tr></table>
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:30px"><tr>
-      <td style="background:#1C1A1D;color:#ffffff;padding:26px 26px 22px">
-        <div style="width:30px;border-top:2px solid #B3263A;margin-bottom:12px;font-size:1px">&nbsp;</div>
-        <div style="${SERIF};font-size:19pt;line-height:1.25;color:#ffffff;margin-bottom:10px">«Всё есть, а мне хреново» — это не неблагодарность. Это информация.</div>
-        <div style="font-size:11pt;color:#C9C5C8">Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить».</div>
-        ${CONFIG.STEPS_URL ? `<div style="font-size:10pt;color:#ffffff;margin-top:6px">Забрать 5 шагов: ${esc_(CONFIG.STEPS_URL)}</div>` : ''}
-        <div style="font-size:8pt;color:#8E898D;margin-top:14px">Авторский тест для самоисследования, не диагноз</div></td></tr></table>
+    <div style="${LBL};color:#615c63;margin:26px 0 6px">Что с тобой происходит</div>
+    <div style="font-size:12pt;line-height:1.6">${trick}</div>
+    ${t.plus && t.minus ? `<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr>
+      <td width="49%" valign="top" style="background:#ffffff;border:1px solid #6e1f2e;padding:12px 14px">
+        <div style="${LBL};color:#c8102e;margin-bottom:5px">+ Твоя сила</div><div style="font-size:10.5pt">${esc_(t.plus)}</div></td>
+      <td width="2%"></td>
+      <td width="49%" valign="top" style="background:#efece8;padding:12px 14px">
+        <div style="${LBL};color:#615c63;margin-bottom:5px">× Не поможет</div><div style="font-size:10.5pt">${esc_(t.minus)}</div></td>
+      </tr></table>` : ''}
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr>
+      <td style="background:#dfe9f2;padding:16px 20px 18px">
+        <div style="${LBL};color:#33607f;margin-bottom:6px">${esc_(t.taskLabel)}</div>
+        <div style="font-size:13pt;font-weight:bold;line-height:1.4">${esc_(task)}</div></td></tr></table>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:26px"><tr>
+      <td style="background:#f1e6e8;border-top:2px solid #6e1f2e;padding:22px 24px 20px">
+        <div style="width:22px;border-top:2px solid #c8102e;margin-bottom:12px;font-size:1px">&nbsp;</div>
+        <div style="${SERIF};font-size:18pt;line-height:1.25;margin-bottom:10px">«Всё есть, а мне хреново» — это не неблагодарность. Это информация.</div>
+        <div style="font-size:10.5pt;color:#615c63">Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить».</div>
+        ${CONFIG.STEPS_URL ? `<div style="font-size:10pt;color:#6e1f2e;font-weight:bold;margin-top:6px">Забрать 5 шагов: ${esc_(CONFIG.STEPS_URL)}</div>` : ''}
+        <div style="font-size:8pt;color:#615c63;margin-top:14px">Авторский тест для самоисследования, не диагноз</div></td></tr></table>
     </body></html>`;
   return Utilities.newBlob(html, 'text/html', 'result.html').getAs('application/pdf')
     // Имя файла только латиницей: кириллицу и «—» Apps Script передаёт так, что Telegram может не узнать в файле PDF
