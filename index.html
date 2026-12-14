@@ -619,9 +619,8 @@ function taskText(t){ return t.task.replace(/([?!])»\.$/, '$1»'); }
 function pdfHTML(cardUrl){
   const t = TYPES[state.result.type];
   const d = new Date().toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'});
-  const who = tgUser.first_name ? esc(tgUser.first_name) + ' · ' : '';
   return `<div class="pdfpage">
-    <div class="ph"><b>Какое у тебя <em>«хреново»</em>?</b><span>${who}${esc(d)}</span></div>
+    <div class="ph"><b>Какое у тебя <em>«хреново»</em>?</b><span>${esc(d)}</span></div>
     <div class="top"><img src="${cardUrl}">
       <div class="col">
         <div class="lbl">Твой тип</div>

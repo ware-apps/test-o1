@@ -152,7 +152,7 @@ function handlePdf_(req, auth) {
   const code = CODES.indexOf(req.type) >= 0 ? req.type : null;
   if (!code) return { ok: false, error: 'bad_type' };
   const r = tgApi_('sendDocument', { chat_id: String(auth.user.id),
-    document: buildPdf_(code, siteUrl_(req.siteUrl), auth.user.first_name, req.card), caption: 'Твой результат в PDF 📎' });
+    document: buildPdf_(code, siteUrl_(req.siteUrl), req.card), caption: 'Твой результат в PDF 📎' });
   return r.ok ? { ok: true } : { ok: false, error: r.description || 'telegram_error' };
 }
 
@@ -168,7 +168,7 @@ function sendResultToChat_(user, code, site, seconds, cardB64) {
   tgApi_('sendMessage', { chat_id: chat, text: resultDetails_(code), parse_mode: 'HTML' });
 
   try {
-    tgApi_('sendDocument', { chat_id: chat, document: buildPdf_(code, site, user.first_name, cardB64),
+    tgApi_('sendDocument', { chat_id: chat, document: buildPdf_(code, site, cardB64),
       caption: 'Твой результат в PDF 📎 Сохрани, чтобы вернуться к заданию' });
   } catch (err) { console.error('PDF', err); }
 
@@ -240,7 +240,7 @@ function cardImage_(code, site, cardB64) {
   return null;
 }
 
-function buildPdf_(code, site, firstName, cardB64) {
+function buildPdf_(code, site, cardB64) {
   const t = TYPES[code];
   const img = cardImage_(code, site, cardB64);
   const imgTag = img ? `<img src="data:${img.getContentType()};base64,${Utilities.base64Encode(img.getBytes())}" width="262" style="border:1px solid #E2DDD4">` : '';
@@ -253,7 +253,7 @@ function buildPdf_(code, site, firstName, cardB64) {
     <body style="font-family:Arial,sans-serif;color:#2B2230;font-size:11.5pt;line-height:1.45;background:#F6F5F1">
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px"><tr>
       <td style="${SERIF};font-size:14pt">Какое у тебя <i>«хреново»</i>?</td>
-      <td align="right" style="${LBL};color:#7A6F7E">${firstName ? esc_(firstName) + ' · ' : ''}${date}</td></tr></table>
+      <td align="right" style="${LBL};color:#7A6F7E;white-space:nowrap">${date}</td></tr></table>
     <table width="100%" cellpadding="0" cellspacing="0"><tr>
       ${imgTag ? `<td width="286" valign="top">${imgTag}</td>` : ''}
       <td valign="top">
@@ -280,7 +280,9 @@ function buildPdf_(code, site, firstName, cardB64) {
         ${CONFIG.STEPS_URL ? `<div style="font-size:10pt;color:#ffffff;margin-top:6px">Забрать 5 шагов: ${esc_(CONFIG.STEPS_URL)}</div>` : ''}
         <div style="font-size:8pt;color:#8E898D;margin-top:14px">Авторский тест для самоисследования, не диагноз</div></td></tr></table>
     </body></html>`;
-  return Utilities.newBlob(html, 'text/html', 'result.html').getAs('application/pdf').setName('Результат теста — ' + t.name + '.pdf');
+  return Utilities.newBlob(html, 'text/html', 'result.html').getAs('application/pdf')
+    // Имя файла только латиницей: кириллицу и «—» Apps Script передаёт так, что Telegram может не узнать в файле PDF
+    .setName('khrenovo-' + t.img.replace(/\.\w+$/, '') + '.pdf');
 }
 
 /* ======================= Вспомогательное ======================= */
