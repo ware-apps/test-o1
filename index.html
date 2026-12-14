@@ -421,7 +421,7 @@ preloadCards();
 /* ---------- Карточка и результат ---------- */
 function cardHTML(code, noImg){
   const t = TYPES[code];
-  if (cardImg[code] && !noImg) return `<div class="rcard"><img src="${esc(cardImg[code].src)}" alt="${esc(t.name)}" style="width:100%;height:100%;object-fit:cover;display:block"></div><h2 style="text-align:center;margin:20px 0 0">${esc(t.emoji)} ${esc(t.name)}</h2>`;
+  if (cardImg[code] && !noImg) return `<div class="rcard"><img src="${esc(cardImg[code].src)}" alt="${esc(t.name)}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
   return `<div class="rcard"><div class="bg" style="background:${t.bg}"></div><div class="glow"></div><div class="glow2"></div>
     <div class="inner"><div class="kicker">Какое у тебя «хреново»?</div>
     <div class="emoji">${t.emoji}</div><div class="label">Твой тип</div>
