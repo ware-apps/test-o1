@@ -182,7 +182,7 @@ mark{background:var(--rose);color:var(--wine);font-weight:600;padding:1px 4px;-w
 
   <!-- СТАРТ -->
   <section class="screen active" id="s-intro">
-    <div class="brandbar"><span>Оля Ельчинская · коуч</span><span>Тест</span></div>
+    <div class="brandbar"><span>Ольга Ельчинская · коуч</span><span>Тест</span></div>
     <div class="fan" id="fan" aria-hidden="true">
       <img class="side l" data-card="Ф" alt="">
       <img class="side r" data-card="З" alt="">
@@ -638,7 +638,7 @@ async function submitResult(resend){
       siteUrl: siteUrl(),
       card: await cardForServer(),
       platform: tg.platform || '',
-      // Метка источника из кнопки бота «Пройти тест» (index.html?src=...) — для колонки «Источник»
+      // Метка источника из кнопки бота «Найти свою историю» (index.html?src=...) — для колонки «Источник»
       src: new URLSearchParams(location.search).get('src') || '',
     });
     if (j.sentToChat) {

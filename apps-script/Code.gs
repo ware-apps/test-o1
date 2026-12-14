@@ -13,7 +13,7 @@
  *  3. Присылает пользователю в чат с ботом карточку-картинку и расшифровку с кнопкой «Получить 5 шагов».
  *  4. Вместе с результатом присылает PDF-файл в чат.
  *  5. (Необязательно) через 2 дня отправляет напоминание с приглашением на встречу.
- *  6. Отвечает на «Старт» в чате с ботом приветствием и кнопкой «Пройти тест» (после запуска setWebhook()).
+ *  6. Отвечает на «Старт» в чате с ботом приветствием и кнопкой «Найти свою историю» (после запуска setWebhook()).
  *
  * Установка — в README.md. Коротко: заполнить CONFIG → запустить setup() → Развернуть → Веб-приложение.
  */
@@ -26,7 +26,7 @@ const CONFIG = {
   REMINDER_AFTER_HOURS: 48, // через сколько часов слать напоминание (если MEETING_URL заполнен)
   ALLOW_WITHOUT_TELEGRAM: false, // true — принимать результаты без подписи Telegram (из обычного браузера). Небезопасно: любой сможет слать фальшивые записи
   INIT_DATA_MAX_AGE_HOURS: 24,
-  SITE_URL: 'https://ware-apps.github.io/test-o1/', // адрес сайта с тестом (нужен для кнопки «Пройти тест» в ответ на «Старт»)
+  SITE_URL: 'https://ware-apps.github.io/test-o1/', // адрес сайта с тестом (нужен для кнопки «Найти свою историю» в ответ на «Старт»)
   CARDS_DIR: 'cards/',      // папка с картинками карточек на сайте
   // Адрес этого веб-приложения (/exec, тот же, что API_URL в index.html) — для setWebhook()
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxOXq-SC549KXyjn7bukXlHBEVOGCNjAWqq5SCHtKghvz44RzKJsLLCix-kJFFiT7pQ/exec',
@@ -141,9 +141,9 @@ function doGet() {
 /* ======================= Ответ на «Старт» ======================= */
 // Приветствие после «Старт» и надпись на кнопке. Меняйте текст здесь (\n — перенос строки).
 const START_TEXT = 'Привет! Я Ольга Ельчинская, коуч и психолог-консультант.\n\n' +
-  'Если у тебя всё есть, а радости нет — ты не неблагодарная. Просто у этого «хреново» есть причина, и она у всех разная.\n\n' +
-  'Я собрала тест: 12 вопросов, 5 минут. В конце узнаешь, какое «хреново» именно у тебя и что с ним делать.';
-const START_BUTTON = 'Пройти тест';
+  'За фразой «вроде всё есть, а радости нет» прячутся шесть разных историй. Одна из них — твоя.\n\n' +
+  '12 вопросов, 5 минут, и ты узнаешь какая.';
+const START_BUTTON = 'Найти свою историю';
 
 function handleUpdate_(u) {
   const m = u && u.message;
@@ -155,7 +155,7 @@ function handleUpdate_(u) {
   const cmd = m.text.match(/^\/start(?:@\w+)?(?:\s+(\S+))?/);
   if (!cmd) return;   // на другие сообщения бот не отвечает
   const site = siteUrl_('');
-  if (!site) { console.error('Не задан CONFIG.SITE_URL — некуда вести кнопку «Пройти тест»'); return; }
+  if (!site) { console.error('Не задан CONFIG.SITE_URL — некуда вести кнопку «Найти свою историю»'); return; }
   // Метка из ссылки t.me/<бот>?start=<метка> передаётся в тест и попадёт в колонку «Источник»
   const src = cleanSrc_(cmd[1]);
   tgApi_('sendMessage', { chat_id: String(m.chat.id), text: START_TEXT,
@@ -206,7 +206,7 @@ function handleSubmit_(req, auth) {
   const row = [new Date(), user.id ? String(user.id) : '', user.username ? '@' + user.username : '',
     clip_(user.first_name), clip_(user.last_name), clip_(user.language_code), link,
     t.name, scores, answers.join(''),
-    // Источник: метка из ссылки t.me/<бот>?start=... (передаётся через кнопку бота «Пройти тест» как ?src=...), старые ссылки ?startapp=... тоже учитываются
+    // Источник: метка из ссылки t.me/<бот>?start=... (передаётся через кнопку бота «Найти свою историю» как ?src=...), старые ссылки ?startapp=... тоже учитываются
     auth ? (auth.start_param || cleanSrc_(req.src) || 'telegram') : 'браузер', clip_(req.platform), '', ''];
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
