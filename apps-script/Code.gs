@@ -108,7 +108,9 @@ function doPost(e) {
         try { handleUpdate_(JSON.parse(e.postData.contents)); }
         catch (err) { console.error(err); note_('ошибка скрипта: ' + (err && err.message || err)); }
       }
-      return json_({ ok: true });
+      // Ответ через HtmlService: Telegram получает «200 OK» сразу. Ответ ContentService (json_) Apps Script отдаёт
+      // переадресацией «302», Telegram считает это ошибкой, повторяет сообщения и копит очередь — новый «Старт» застревает
+      return HtmlService.createHtmlOutput('ok');
     }
     const req = JSON.parse(e.postData.contents);
     let auth = null;
@@ -158,7 +160,7 @@ const START_BUTTON = 'Найти свою историю';
 function handleUpdate_(u) {
   const m = u && u.message;
   if (!m || !m.chat || m.chat.type !== 'private' || typeof m.text !== 'string') return;
-  // Apps Script отвечает Telegram переадресацией, и Telegram может прислать то же сообщение ещё раз — отвечаем один раз
+  // Telegram может прислать то же сообщение ещё раз (повтор после сбоя) — отвечаем один раз
   const cache = CacheService.getScriptCache(), key = 'upd_' + u.update_id;
   if (cache.get(key)) return;
   cache.put(key, '1', 21600);
@@ -178,7 +180,8 @@ function note_(s) {
   PropertiesService.getScriptProperties().setProperty('last_start', Utilities.formatDate(new Date(), 'Europe/Moscow', 'dd.MM.yyyy HH:mm:ss') + ' — ' + s);
 }
 
-// Подключить ответ на «Старт»: запустите один раз вручную ПОСЛЕ развертывания (и после «Новое развертывание», если менялся адрес /exec)
+// Подключить ответ на «Старт»: запустите один раз вручную ПОСЛЕ развертывания (и после «Новое развертывание», если менялся адрес /exec).
+// Повторный запуск безопасен: он же сбрасывает застрявшую очередь сообщений (drop_pending_updates)
 function setWebhook() {
   const url = CONFIG.WEBAPP_URL || ScriptApp.getService().getUrl();
   if (!/\/exec$/.test(url || '')) throw new Error('Укажите CONFIG.WEBAPP_URL — адрес веб-приложения, оканчивается на /exec');
