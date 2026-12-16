@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Какое у тебя «хреново»?</title>
+<title>Почему тебе так хреново?</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -188,8 +188,8 @@ mark{background:var(--rose);color:var(--wine);font-weight:600;padding:1px 4px;-w
       <img class="side r" data-card="З" alt="">
       <img class="main" data-card="В" alt="">
     </div>
-    <h1 class="title">Какое у тебя <em>«хреново»</em>?</h1>
-    <p class="lead">Когда всё есть, а радости нет. 12 вопросов — и ты узнаешь, какое «хреново» именно у тебя.</p>
+    <h1 class="title">Почему тебе так <em>хреново</em>?</h1>
+    <p class="lead">Вроде всё есть, а радости нет? 12 вопросов — и ты узнаешь, какая из 6 скрытых причин твоя.</p>
     <div class="stats">
       <div><b>12</b><span>вопросов</span></div>
       <div><b>5</b><span>минут</span></div>
@@ -216,7 +216,7 @@ mark{background:var(--rose);color:var(--wine);font-weight:600;padding:1px 4px;-w
 
   <!-- РЕЗУЛЬТАТ -->
   <section class="screen result" id="s-result">
-    <div class="rhead"><span class="rtitle">Какое у тебя <em>«хреново»</em>?</span><span class="rlabel">Результат</span></div>
+    <div class="rhead"><span class="rtitle">Почему тебе так <em>хреново</em>?</span><span class="rlabel">Результат</span></div>
     <div id="cardSlot"></div>
     <div class="tags" id="r-tags"></div>
     <p class="rimage" id="r-image"></p>
@@ -230,7 +230,7 @@ mark{background:var(--rose);color:var(--wine);font-weight:600;padding:1px 4px;-w
     <div class="bridge">
       <i class="dash"></i>
       <p class="quote">«Всё есть, а мне хреново» — это не неблагодарность. Это информация.</p>
-      <p>Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF.</p>
+      <p>Ты только что сделала первый шаг моего метода: нашла свою причину. Ещё четыре шага — в PDF.</p>
       <button class="btn wine" id="stepsBtn">Забрать 5 шагов <span aria-hidden="true">→</span></button>
       <button class="btn outline" id="shareBtn">Поделиться с подругой</button>
       <div class="links">
@@ -534,7 +534,7 @@ function cardHTML(code, noImg){
   const t = TYPES[code];
   if (cardImg[code] && !noImg) return `<div class="rphoto"><img src="${esc(cardImg[code].src)}" alt="${esc(t.name)}"></div>`;
   return `<div class="rcard"><div class="bg" style="background:${t.bg}"></div><div class="glow"></div><div class="glow2"></div>
-    <div class="inner"><div class="kicker">Какое у тебя «хреново»?</div>
+    <div class="inner"><div class="kicker">Почему тебе так хреново?</div>
     <div class="emoji">${t.emoji}</div><div class="label">Твой тип</div>
     <div class="name">${esc(t.name)}</div><div class="image">${esc(t.image)}</div>
     <div class="foot"><span>Тест · 12 вопросов</span><span>1 из 6 типов</span></div></div></div>`;
@@ -638,7 +638,7 @@ async function submitResult(resend){
       siteUrl: siteUrl(),
       card: await cardForServer(),
       platform: tg.platform || '',
-      // Метка источника из кнопки бота «Найти свою историю» (index.html?src=...) — для колонки «Источник»
+      // Метка источника из кнопки бота «Узнать свою причину» (index.html?src=...) — для колонки «Источник»
       src: new URLSearchParams(location.search).get('src') || '',
     });
     if (j.sentToChat) {
@@ -660,7 +660,7 @@ async function submitResult(resend){
 // Текст задания без лишней точки после «…?»
 function taskText(t){ return t.task.replace(/([?!])»\.$/, '$1»'); }
 // Сообщение для подруги (текст из теста v3; меняется здесь и в shareText_ в Code.gs)
-function shareText(t){ return `Прошла тест — я «${t.name}». Попало прямо в точку. А у тебя какое «хреново»?`; }
+function shareText(t){ return `Прошла тест — у меня «${t.name}». Попало прямо в точку. А почему тебе так хреново?`; }
 // «Поделиться с подругой»: ссылка на share.html — у неё в превью веер карточек (cards/share.jpg),
 // а открывшего ссылку она переносит на старт теста в боте. Если сайт открыт не по https (локально) — ссылка прямо на бота.
 $('shareBtn').onclick = async () => {
@@ -672,7 +672,7 @@ $('shareBtn').onclick = async () => {
   const text = shareText(t);
   const tgShare = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
   if (inTG) { tg.openTelegramLink(tgShare); return; }
-  if (navigator.share) { try { await navigator.share({ title: 'Какое у тебя «хреново»?', text, url }); } catch(e) {} return; }
+  if (navigator.share) { try { await navigator.share({ title: 'Почему тебе так хреново?', text, url }); } catch(e) {} return; }
   window.open(tgShare, '_blank');
 };
 $('stepsBtn').onclick = () => {

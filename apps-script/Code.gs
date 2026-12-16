@@ -4,7 +4,7 @@
  */
 
 /**
- * Бэкенд Telegram Mini App «Какое у тебя „хреново“?»
+ * Бэкенд Telegram Mini App «Почему тебе так хреново?»
  * Google Apps Script, привязанный к Google-таблице.
  *
  * Что делает:
@@ -13,7 +13,7 @@
  *  3. Присылает пользователю в чат с ботом карточку-картинку и расшифровку с кнопкой «Получить 5 шагов».
  *  4. Вместе с результатом присылает PDF-файл в чат.
  *  5. (Необязательно) через 2 дня отправляет напоминание с приглашением на встречу.
- *  6. Отвечает на «Старт» в чате с ботом приветствием и кнопкой «Найти свою историю» (после запуска setWebhook()).
+ *  6. Отвечает на «Старт» в чате с ботом приветствием и кнопкой «Узнать свою причину» (после запуска setWebhook()).
  *
  * Установка — в README.md. Коротко: заполнить CONFIG → запустить setup() → Развернуть → Веб-приложение.
  */
@@ -26,7 +26,7 @@ const CONFIG = {
   REMINDER_AFTER_HOURS: 48, // через сколько часов слать напоминание (если MEETING_URL заполнен)
   ALLOW_WITHOUT_TELEGRAM: false, // true — принимать результаты без подписи Telegram (из обычного браузера). Небезопасно: любой сможет слать фальшивые записи
   INIT_DATA_MAX_AGE_HOURS: 24,
-  SITE_URL: 'https://ware-apps.github.io/test-o1/', // адрес сайта с тестом (нужен для кнопки «Найти свою историю» в ответ на «Старт»)
+  SITE_URL: 'https://ware-apps.github.io/test-o1/', // адрес сайта с тестом (нужен для кнопки «Узнать свою причину» в ответ на «Старт»)
   CARDS_DIR: 'cards/',      // папка с картинками карточек на сайте
   // Адрес этого веб-приложения (/exec, тот же, что API_URL в index.html) — для setWebhook()
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxOXq-SC549KXyjn7bukXlHBEVOGCNjAWqq5SCHtKghvz44RzKJsLLCix-kJFFiT7pQ/exec',
@@ -152,10 +152,15 @@ function doGet() {
 
 /* ======================= Ответ на «Старт» ======================= */
 // Приветствие после «Старт» и надпись на кнопке. Меняйте текст здесь (\n — перенос строки).
-const START_TEXT = 'Привет! Я Ольга Ельчинская, коуч и психолог-консультант.\n\n' +
-  'За фразой «вроде всё есть, а радости нет» прячутся шесть разных историй. Одна из них — твоя.\n\n' +
-  '12 вопросов, 5 минут, и ты узнаешь какая.';
-const START_BUTTON = 'Найти свою историю';
+const START_TEXT = 'Вроде всё есть, а радости нет? Почему же так?\n\n' +
+  'У этого может быть 6 разных причин. Это скрытые паттерны, которые незаметно управляют твоими решениями и состоянием.\n\n' +
+  'Ответь на 12 вопросов — это займёт 5 минут. В конце ты получишь:\n' +
+  '— свой тип и то, что на самом деле с тобой происходит;\n' +
+  '— свою сильную сторону и то, что точно не поможет;\n' +
+  '— первое задание, с которого можно начать уже на этой неделе;\n' +
+  '— бонус: PDF «5 шагов к жизни, которую хочется жить».\n\n' +
+  'Тест создала Ольга Ельчинская, коуч и психолог-консультант.';
+const START_BUTTON = 'Узнать свою причину';
 
 function handleUpdate_(u) {
   const m = u && u.message;
@@ -225,7 +230,7 @@ function handleSubmit_(req, auth) {
   const row = [new Date(), user.id ? String(user.id) : '', user.username ? '@' + user.username : '',
     clip_(user.first_name), clip_(user.last_name), clip_(user.language_code), link,
     t.name, scores, answers.join(''),
-    // Источник: метка из ссылки t.me/<бот>?start=... (передаётся через кнопку бота «Найти свою историю» как ?src=...), старые ссылки ?startapp=... тоже учитываются
+    // Источник: метка из ссылки t.me/<бот>?start=... (передаётся через кнопку бота «Узнать свою причину» как ?src=...), старые ссылки ?startapp=... тоже учитываются
     auth ? (auth.start_param || cleanSrc_(req.src) || 'telegram') : 'браузер', clip_(req.platform), '', ''];
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -284,7 +289,7 @@ function sendResultToChat_(user, code, site, seconds, cardB64) {
   if (bot || site) kb.push([{ text: 'Поделиться с подругой', url: 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) +
     '&text=' + encodeURIComponent(shareText_(t)) }]);
   tgApi_('sendMessage', { chat_id: chat, parse_mode: 'HTML',
-    text: 'Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага в PDF, забирай 👇\n\nСохрани карточку и поделись в сторис — пусть подруги тоже узнают своё «хреново» ⤵️',
+    text: 'Ты только что сделала первый шаг моего метода: нашла свою причину. Ещё четыре шага в PDF, забирай 👇\n\nСохрани карточку и поделись в сторис — пусть подруги тоже узнают свою причину ⤵️',
     reply_markup: kb.length ? JSON.stringify({ inline_keyboard: kb }) : '' });
   return { ok: true };
 }
@@ -323,7 +328,7 @@ function resultDetails_(code) {
 }
 // Сообщение для подруги (такое же, как в index.html → shareText)
 function shareText_(t) {
-  return 'Прошла тест — я «' + t.name + '». Попало прямо в точку. А у тебя какое «хреново»?';
+  return 'Прошла тест — у меня «' + t.name + '». Попало прямо в точку. А почему тебе так хреново?';
 }
 function durationText_(sec) {
   if (sec < 60) return 'меньше чем за минуту';
@@ -364,7 +369,7 @@ function buildPdf_(code, site, cardB64) {
   const html = `<html><head><meta charset="utf-8"><style>@page{margin:14mm 14mm}</style></head>
     <body style="font-family:Arial,sans-serif;color:#1c1a1d;font-size:11pt;line-height:1.45;background:#f7f5f2">
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px"><tr>
-      <td style="${SERIF};font-size:14pt">Какое у тебя <i>«хреново»</i>?</td>
+      <td style="${SERIF};font-size:14pt">Почему тебе так <i>хреново</i>?</td>
       <td align="right" style="${LBL};color:#615c63;white-space:nowrap">${date}</td></tr></table>
     <table width="100%" cellpadding="0" cellspacing="0"><tr>
       ${imgTag ? `<td width="264" valign="top">${imgTag}</td>` : ''}
@@ -394,7 +399,7 @@ function buildPdf_(code, site, cardB64) {
       <td style="background:#f1e6e8;border-top:2px solid #6e1f2e;padding:22px 24px 20px">
         <div style="width:22px;border-top:2px solid #c8102e;margin-bottom:12px;font-size:1px">&nbsp;</div>
         <div style="${SERIF};font-size:18pt;line-height:1.25;margin-bottom:10px">«Всё есть, а мне хреново» — это не неблагодарность. Это информация.</div>
-        <div style="font-size:10.5pt;color:#615c63">Ты только что сделала первый шаг моего метода: нашла своё «хреново». Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить».</div>
+        <div style="font-size:10.5pt;color:#615c63">Ты только что сделала первый шаг моего метода: нашла свою причину. Ещё четыре шага — в PDF «5 шагов к жизни, которую хочется жить».</div>
         ${stepsUrl_(site) ? `<div style="font-size:10pt;color:#6e1f2e;font-weight:bold;margin-top:6px">Забрать 5 шагов: <a href="${esc_(stepsUrl_(site))}" style="color:#6e1f2e">${esc_(stepsUrl_(site))}</a></div>` : ''}
         <div style="font-size:8pt;color:#615c63;margin-top:14px">Авторский тест для самоисследования, не диагноз</div></td></tr></table>
     </body></html>`;
